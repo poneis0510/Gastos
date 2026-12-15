@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>KojinFlow JP — Controle Mês a Mês & Kakutei Shinkoku</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Tema Dark AMOLED preto puro (#000000) com alto contraste para telas OLED */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+      overflow-x: hidden;
+      color-scheme: dark;
+    }
+
+    /* Barra de rolagem discreta AMOLED para navegação horizontal das abas mensais */
+    .month-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .month-scroll::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    .month-scroll::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-black text-zinc-100 selection:bg-emerald-500 selection:text-black">
+
+  <!-- CABEÇALHO SUPERIOR + BARRA DE NAVEGAÇÃO MENSAL (AMOLED PRETO PURO) -->
+  <header class="bg-black/95 backdrop-blur-md text-white sticky top-0 z-30 border-b border-zinc-900 shadow-lg shadow-black">
+    <div class="max-w-6xl mx-auto px-4 pt-3 pb-2">
+      <!-- Linha superior: marca 確定, seletor de ano (2025-2046) e ação de recibo por foto -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-900">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-black font-extrabold flex items-center justify-center text-base shadow-md shadow-emerald-500/20">
+            確定
+          </div>
+          <div>
+            <h1 class="font-bold text-base sm:text-lg leading-tight text-white">KojinFlow <span class="text-emerald-400">JP</span></h1>
+            <p class="text-[11px] text-zinc-400">Controle mês a mês</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Seletor de ano de 2025 a 2046 -->
+          <select id="yearSelect" onchange="changeYear(this.value)" class="bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs sm:text-sm font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer">
+            <!-- Preenchido dinamicamente via JavaScript -->
+          </select>
+
+          <!-- Botão de destaque para fotografar e ler recibo -->
+          <button type="button" onclick="openPhotoModal()" class="bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span>Tirar Foto Recibo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de abas mensais (Jan a Dez) e botão de Fechamento Anual -->
+      <nav id="monthTabsNav" class="flex items-center gap-1.5 overflow-x-auto month-scroll py-2.5 text-xs sm:text-sm font-semibold">
+        <!-- Preenchido dinamicamente via JavaScript -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Caixa de mensagens flutuantes (substitui alert()) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ÁREA PRINCIPAL DO APLICATIVO -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 bg-black">
+
+    <!-- ========================================================= -->
+    <!-- VISÃO 1: CONTROLE MENSAL (JANEIRO A DEZEMBRO)             -->
+    <!-- ========================================================= -->
+    <section id="monthView" class="space-y-5">
+      <!-- Barra de vinculação com pasta Documentos e backup JSON -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm">📁</span>
+            <h3 class="font-bold text-zinc-100 text-sm">Arquivo na Pasta Documentos & Backup JSON</h3>
+            <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
+          </div>
+          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Dados.json) ou exporte/importe backup JSON.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
+            📁 Vincular / Salvar em Documentos
+          </button>
+          <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">
+            📂 Abrir Arquivo
+          </button>
+          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">
+            ⬇️ Exportar JSON
+          </button>
+          <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">
+            ⬆️ Importar JSON
+          </button>
+          <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Banner do mês selecionado com botões rápidos de lançamento -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="currentMonthTitle" class="text-xl sm:text-2xl font-extrabold text-white">Janeiro 2026</span>
+            <span id="currentMonthKanji" class="text-xs font-bold bg-zinc-900 text-emerald-400 border border-zinc-800 px-2.5 py-1 rounded-full">1月分</span>
+          </div>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Tire foto dos recibos ou adicione gastos e impostos por data e categoria.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="openIncomeModal()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+            <span>+ Entrada (収入)</span>
+          </button>
+          <button type="button" onclick="openExpenseModal()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+            <span>+ Gasto / Imposto Manual</span>
+          </button>
+          <button type="button" onclick="openPhotoModal()" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-700 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+            <span>📷 Foto do Recibo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 cartões de resumo financeiro do mês -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Entradas no Mês (収入)</p>
+          <p id="monthIncomeTotal" class="text-2xl font-extrabold text-emerald-400 mt-1">¥0</p>
+          <p class="text-xs text-zinc-500 mt-1">Recebimentos do mês</p>
+        </div>
+
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Gastos no Mês (経費)</p>
+          <p id="monthExpenseTotal" class="text-2xl font-extrabold text-rose-400 mt-1">¥0</p>
+          <p id="monthExpenseCount" class="text-xs text-zinc-500 mt-1">0 lançamento(s)</p>
+        </div>
+
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Hoken & Impostos (社会保険・税金)</p>
+          <p id="monthTaxTotal" class="text-2xl font-extrabold text-amber-400 mt-1">¥0</p>
+          <p class="text-xs text-zinc-500 mt-1">Nenkin, Kenko Hoken, Juminzei...</p>
+        </div>
+
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Lucro do Mês (利益)</p>
+          <p id="monthProfitTotal" class="text-2xl font-extrabold text-indigo-400 mt-1">¥0</p>
+          <p id="monthGrandTotal" class="text-xs text-zinc-500 mt-1">Saídas: ¥0</p>
+        </div>
+      </div>
+
+      <!-- Cartão dedicado às entradas / valores recebidos no mês -->
+      <div class="bg-zinc-950 rounded-2xl border border-emerald-500/30 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base">💰</span>
+              <h3 class="font-bold text-white text-sm sm:text-base">Entradas / Valores Recebidos no Mês (収入)</h3>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5 pl-6">Recebimentos registrados neste mês</p>
+          </div>
+          <button type="button" onclick="openIncomeModal()" class="text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/35 px-3 py-1.5 rounded-xl cursor-pointer shrink-0">
+            + Adicionar Entrada
+          </button>
+        </div>
+        <div id="monthIncomeItemsList" class="border-t border-zinc-900 pt-2.5 divide-y divide-zinc-900">
+          <!-- Preenchido dinamicamente via JavaScript -->
+        </div>
+      </div>
+
+      <!-- Cards por categoria japonesa com rubricas do Kakutei Shinkoku -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">Lista de Gastos, Hoken e Impostos do Mês (por Categoria)</h2>
+          </div>
+          <p class="text-xs text-zinc-400">Clique em "+ Adicionar" em qualquer item ou tire foto do recibo</p>
+        </div>
+
+        <div id="monthCategoryCards" class="space-y-3.5">
+          <!-- Preenchido dinamicamente via JavaScript -->
+        </div>
+      </div>
+
+      <!-- Lista geral de lançamentos do mês com filtro -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-900 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-zinc-100 text-sm sm:text-base">Lançamentos do Mês</h2>
+          <div class="flex items-center gap-2">
+            <select id="filterTypeSelect" onchange="renderMonthView()" class="text-xs border border-zinc-800 rounded-lg px-2.5 py-1.5 bg-black text-zinc-200 font-medium focus:outline-none focus:border-emerald-500">
+              <option value="ALL">Todos os tipos</option>
+              <option value="INCOME">Apenas Entradas (収入)</option>
+              <option value="EXPENSE">Apenas Gastos (経費)</option>
+              <option value="TAX">Hoken & Impostos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="monthTransactionsList" class="divide-y divide-zinc-900">
+          <!-- Preenchido dinamicamente via JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISÃO 2: FECHAMENTO ANUAL (KAKUTEI SHINKOKU)              -->
+    <!-- ========================================================= -->
+    <section id="annualView" class="hidden space-y-5">
+      <div class="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Resumo Consolidado para Declaração</span>
+          <h2 id="annualTitle" class="text-xl sm:text-2xl font-extrabold mt-1 text-white">Fechamento Anual 2026 (確定申告)</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Soma automática de todos os meses de Janeiro a Dezembro.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+            📁 Salvar em Documentos
+          </button>
+          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
+            ⬇️ Exportar JSON
+          </button>
+          <button type="button" onclick="triggerImportJSON()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
+            ⬆️ Importar JSON
+          </button>
+          <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer shadow">
+            📄 Salvar em PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Cards anuais -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-[11px] font-bold uppercase text-zinc-400">Entradas do Ano (収入)</p>
+          <p id="annualIncome" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">¥0</p>
+        </div>
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-[11px] font-bold uppercase text-zinc-400">Gastos Brutos (経費)</p>
+          <p id="annualExpenses" class="text-xl sm:text-2xl font-extrabold text-rose-400 mt-1">¥0</p>
+        </div>
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-[11px] font-bold uppercase text-zinc-400">Hoken & Impostos</p>
+          <p id="annualTaxes" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">¥0</p>
+        </div>
+        <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
+          <p class="text-[11px] font-bold uppercase text-zinc-400">Lucro Anual (利益)</p>
+          <p id="annualProfit" class="text-xl sm:text-2xl font-extrabold text-indigo-400 mt-1">¥0</p>
+        </div>
+      </div>
+
+      <!-- Tabela anual por categoria e rubrica -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-900">
+          <h3 class="font-bold text-zinc-100 text-sm sm:text-base">Resumo por Categoria & Rubrica Oficial (確定申告の内訳)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-black border-b border-zinc-800 text-zinc-400 text-[11px] uppercase">
+                <th class="py-3 px-4">Item / Categoria</th>
+                <th class="py-3 px-4">Rubrica Oficial (勘定科目)</th>
+                <th class="py-3 px-4 text-right">Total Bruto Ano</th>
+                <th class="py-3 px-4 text-right">Valor Final Declaração</th>
+              </tr>
+            </thead>
+            <tbody id="annualCategoryTableBody" class="divide-y divide-zinc-900">
+              <!-- Preenchido dinamicamente via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabela consolidada mês a mês -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-900">
+          <h3 class="font-bold text-zinc-100 text-sm sm:text-base">Consolidado Mês a Mês (1月 〜 12月)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-black border-b border-zinc-800 text-zinc-400 text-xs uppercase">
+                <th class="py-3 px-4">Mês</th>
+                <th class="py-3 px-4 text-right">Entradas</th>
+                <th class="py-3 px-4 text-right">Gastos Brutos</th>
+                <th class="py-3 px-4 text-right">Hoken & Impostos</th>
+                <th class="py-3 px-4 text-right">Lucro do Mês</th>
+                <th class="py-3 px-4 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="annualTableBody" class="divide-y divide-zinc-900">
+              <!-- Preenchido dinamicamente via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: NOVO LANÇAMENTO / EDIÇÃO MANUAL                  -->
+  <!-- ========================================================= -->
+  <div id="expenseModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-zinc-950 rounded-2xl max-w-lg w-full shadow-2xl border border-zinc-800 overflow-hidden">
+      <div class="px-5 py-4 bg-black text-white border-b border-zinc-900 flex items-center justify-between">
+        <h3 id="expenseModalTitle" class="font-bold text-base">Novo Lançamento</h3>
+        <button type="button" onclick="closeExpenseModal()" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="expenseForm" onsubmit="saveExpenseForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editTxId" />
+
+        <div class="grid grid-cols-1 gap-2">
+          <label class="text-xs font-bold text-zinc-400 uppercase">Tipo de Lançamento</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="typeBtnINCOME" onclick="setFormType('INCOME')" class="type-pill py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer bg-black border-zinc-800 text-zinc-400">
+              💰 Entrada
+            </button>
+            <button type="button" id="typeBtnEXPENSE" onclick="setFormType('EXPENSE')" class="type-pill py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer bg-rose-500/15 border-rose-500 text-rose-300">
+              🧾 Gasto (経費)
+            </button>
+            <button type="button" id="typeBtnTAX" onclick="setFormType('TAX')" class="type-pill py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer bg-black border-zinc-800 text-zinc-400">
+              🏛️ Hoken / Imposto
+            </button>
+          </div>
+          <input type="hidden" id="txType" value="EXPENSE" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Data</label>
+            <input type="date" id="txDate" required class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Valor (¥ JPY)</label>
+            <input type="number" id="txAmount" required min="1" step="1" placeholder="ex: 4800" class="w-full bg-black border border-zinc-800 text-white rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div id="txCategoryWrapper">
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Categoria (Kakutei Shinkoku)</label>
+          <select id="txCategory" onchange="toggleDescriptionField()" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <!-- Preenchido dinamicamente via JavaScript -->
+          </select>
+        </div>
+
+        <div id="txDescriptionWrapper" class="hidden">
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Descrição / Estabelecimento</label>
+          <input type="text" id="txDescription" placeholder="ex: Pagamento Cliente / Correios / Papelaria" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-zinc-900">
+          <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black shadow cursor-pointer">Salvar Lançamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: ESCANEAR RECIBO / NOTA FISCAL COM IA              -->
+  <!-- ========================================================= -->
+  <div id="photoModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-zinc-950 rounded-2xl max-w-lg w-full shadow-2xl border border-zinc-800 overflow-hidden">
+      <div class="px-5 py-4 bg-black text-white border-b border-zinc-900 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-emerald-400 text-lg">📷</span>
+          <h3 class="font-bold text-base">Escanear Recibo / Nota Fiscal</h3>
+        </div>
+        <button type="button" onclick="closePhotoModal()" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="border-2 border-dashed border-emerald-500/50 bg-black rounded-2xl p-4 text-center">
+          <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="handleReceiptFile(event)" class="hidden" />
+          <div id="photoPlaceholder" class="space-y-2 py-3">
+            <p class="text-sm font-bold text-zinc-100">Tire foto do recibo ou escolha da galeria</p>
+            <p class="text-xs text-zinc-400">Funciona com recibos em Japonês (領収書 / レシート) ou Português</p>
+            <button type="button" onclick="document.getElementById('receiptFileInput').click()" class="mt-2 inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow cursor-pointer">
+              <span>📸 Abrir Câmera / Galeria</span>
+            </button>
+          </div>
+
+          <div id="photoPreviewBox" class="hidden space-y-3">
+            <img id="receiptPreviewImg" src="" alt="Prévia do recibo" class="max-h-52 mx-auto rounded-xl shadow border border-zinc-800 object-contain" />
+            <div class="flex justify-center gap-2">
+              <button type="button" onclick="document.getElementById('receiptFileInput').click()" class="text-xs font-bold text-zinc-200 bg-zinc-900 border border-zinc-700 px-3 py-1.5 rounded-lg hover:bg-zinc-800 cursor-pointer">Trocar Foto</button>
+              <button type="button" id="analyzeReceiptBtn" onclick="analyzeReceiptWithAI()" class="text-xs font-extrabold text-black bg-emerald-400 hover:bg-emerald-300 px-3.5 py-1.5 rounded-lg shadow cursor-pointer">✨ Ler Recibo com IA</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ocrStatusBox" class="hidden text-xs font-semibold text-indigo-300 bg-indigo-950/70 border border-indigo-500/40 rounded-xl px-3.5 py-2.5"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Data do Recibo</label>
+            <input type="date" id="ocrDate" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Valor Total (¥)</label>
+            <input type="number" id="ocrAmount" placeholder="ex: 1980" class="w-full bg-black border border-zinc-800 text-white rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Categoria</label>
+            <select id="ocrCategory" onchange="toggleOcrDescriptionField()" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></select>
+          </div>
+          <div id="ocrDescriptionWrapper" class="hidden">
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Descrição / Estabelecimento</label>
+            <input type="text" id="ocrDescription" placeholder="ex: Papelaria / Correios" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-zinc-900">
+          <button type="button" onclick="closePhotoModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer">Fechar</button>
+          <button type="button" onclick="saveReceiptTransaction()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black shadow cursor-pointer">Salvar no Mês</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DA APLICAÇÃO KOJINFLOW JP                          -->
+  <!-- ========================================================= -->
+  <script>
+    const MONTHS = [
+      { idx: 0, short: 'Jan', name: 'Janeiro', kanji: '1月分' },
+      { idx: 1, short: 'Fev', name: 'Fevereiro', kanji: '2月分' },
+      { idx: 2, short: 'Mar', name: 'Março', kanji: '3月分' },
+      { idx: 3, short: 'Abr', name: 'Abril', kanji: '4月分' },
+      { idx: 4, short: 'Mai', name: 'Maio', kanji: '5月分' },
+      { idx: 5, short: 'Jun', name: 'Junho', kanji: '6月分' },
+      { idx: 6, short: 'Jul', name: 'Julho', kanji: '7月分' },
+      { idx: 7, short: 'Ago', name: 'Agosto', kanji: '8月分' },
+      { idx: 8, short: 'Set', name: 'Setembro', kanji: '9月分' },
+      { idx: 9, short: 'Out', name: 'Outubro', kanji: '10月分' },
+      { idx: 10, short: 'Nov', name: 'Novembro', kanji: '11月分' },
+      { idx: 11, short: 'Dez', name: 'Dezembro', kanji: '12月分' }
+    ];
+
+    const CATEGORY_ITEMS = [
+      { id: 'rent', icon: '🏠', label: 'Aluguel (Casa / Escritório)', shortLabel: 'Aluguel', rubric: '地代家賃', type: 'EXPENSE' },
+      { id: 'electricity', icon: '💡', label: 'Luz', shortLabel: 'Luz', rubric: '水道光熱費', type: 'EXPENSE' },
+      { id: 'water', icon: '💧', label: 'Água', shortLabel: 'Água', rubric: '水道光熱費', type: 'EXPENSE' },
+      { id: 'gas', icon: '🔥', label: 'Gás', shortLabel: 'Gás', rubric: '水道光熱費', type: 'EXPENSE' },
+      { id: 'mobile', icon: '📱', label: 'Celular', shortLabel: 'Celular', rubric: '通信費', type: 'EXPENSE' },
+      { id: 'internet', icon: '🌐', label: 'Internet', shortLabel: 'Internet', rubric: '通信費', type: 'EXPENSE' },
+      { id: 'kokumin_nenkin', icon: '🛡️', label: 'Kokumin Nenkin', shortLabel: 'Kokumin Nenkin', rubric: '社会保険料 (国民年金)', type: 'TAX' },
+      { id: 'kokumin_hoken', icon: '🏥', label: 'Kokumin Hoken', shortLabel: 'Kokumin Hoken', rubric: '社会保険料 (国民健康保険)', type: 'TAX' },
+      { id: 'gasoline', icon: '⛽', label: 'Gasolina', shortLabel: 'Gasolina', rubric: '車両費 (ガソリン)', type: 'EXPENSE' },
+      { id: 'tolls', icon: '🛣️', label: 'Pedágio (ETC)', shortLabel: 'Pedágio (ETC)', rubric: '車両費 (高速道路)', type: 'EXPENSE' },
+      { id: 'parking', icon: '🅿️', label: 'Estacionamento', shortLabel: 'Estacionamento', rubric: '車両費 (駐車場)', type: 'EXPENSE' },
+      { id: 'car', icon: '🚗', label: 'Carro', shortLabel: 'Carro', rubric: '車両費 (車検・整備)', type: 'EXPENSE' },
+      { id: 'car_insurance', icon: '🚘', label: 'Seguro do Carro', shortLabel: 'Seguro do Carro', rubric: '損害保険料', type: 'EXPENSE' },
+      { id: 'car_installment', icon: '💳', label: 'Carro / Parcela', shortLabel: 'Carro / Parcela', rubric: '車両費 (分割・ローン)', type: 'EXPENSE' },
+      { id: 'supplies', icon: '📦', label: 'Materiais, Ferramentas e Equipamentos', shortLabel: 'Materiais', rubric: '消耗品費', type: 'EXPENSE' },
+      { id: 'meals', icon: '🍱', label: 'Restaurantes', shortLabel: 'Restaurantes', rubric: '接待交際費', type: 'EXPENSE' },
+      { id: 'life_insurance', icon: '🩺', label: 'Seguro de Vida', shortLabel: 'Seguro de Vida', rubric: '生命保険料', type: 'TAX' },
+      { id: 'others', icon: '🗂️', label: 'Outros Diversos', shortLabel: 'Outros Diversos', rubric: '雑費', type: 'EXPENSE' }
+    ];
+
+    const STORAGE_KEY = 'kojinflow_jp_v2';
+
+    // Estado central da aplicação
+    let state = {
+      year: 2026,
+      activeTab: 0, // 0..11 = meses Jan..Dez, 'ANNUAL' = Fechamento Anual
+      data: {}
+    };
+
+    let currentReceiptBase64 = null;
+    let currentReceiptMime = 'image/jpeg';
+
+    // Formata números como Iene Japonês (¥)
+    function formatJPY(val) {
+      const num = Number(val || 0);
+      return '¥' + Math.round(num).toLocaleString('ja-JP');
+    }
+
+    // Exibe mensagem não bloqueante no canto da tela (estilo AMOLED)
+    function showToast(msg, type = 'success') {
+      try {
+        const box = document.getElementById('toastBox');
+        if (!box) return;
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-950 text-rose-200 border border-rose-500/50'
+          : 'bg-zinc-950 text-emerald-400 border border-emerald-500/40';
+        el.className = `${colors} px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-bold transition-all`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 2800);
+      } catch (e) {
+        console.warn('Falha ao exibir notificação:', e);
+      }
+    }
+
+    // Popula o seletor de anos de 2025 a 2046 com indicação Reiwa
+    function populateYears() {
+      const select = document.getElementById('yearSelect');
+      select.innerHTML = '';
+      for (let y = 2025; y <= 2046; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        const reiwa = y - 2018;
+        opt.textContent = `${y}年 (令和${reiwa}年)`;
+        if (y === state.year) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    // Inicializa os dados armazenados localmente
+    function initStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kojinflow_jp_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data) {
+            state.data = parsed.data;
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao carregar dados locais:', e);
+      }
+      ensureYearExists(state.year);
+    }
+
+    function ensureYearExists(year) {
+      if (!state.data[year]) {
+        state.data[year] = { transactions: [] };
+      }
+    }
+
+    // Persiste no localStorage e sincroniza com o arquivo vinculado caso exista
+    function persistStore(skipDocSync = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ data: state.data }));
+      } catch (e) {
+        showToast('Erro ao salvar no navegador', 'error');
+      }
+      if (!skipDocSync && docFileHandle) {
+        writeStateToLinkedFile(false);
+      }
+    }
+
+    function getYearTransactions(year = state.year) {
+      ensureYearExists(year);
+      return state.data[year].transactions;
+    }
+
+    function changeYear(newYear) {
+      state.year = parseInt(newYear, 10);
+      ensureYearExists(state.year);
+      persistStore();
+      renderAll();
+      showToast(`Ano alterado para ${state.year}`);
+    }
+
+    function selectTab(tab) {
+      state.activeTab = tab;
+      renderTabs();
+      renderActiveView();
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById('monthTabsNav');
+      nav.innerHTML = '';
+
+      MONTHS.forEach((m) => {
+        const isActive = state.activeTab === m.idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectTab(m.idx);
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-black font-extrabold shrink-0 shadow shadow-emerald-500/20 cursor-pointer transition'
+          : 'px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-zinc-400 hover:text-zinc-100 border border-zinc-900 shrink-0 cursor-pointer transition';
+        btn.textContent = m.short;
+        nav.appendChild(btn);
+      });
+
+      const isAnnual = state.activeTab === 'ANNUAL';
+      const annualBtn = document.createElement('button');
+      annualBtn.type = 'button';
+      annualBtn.onclick = () => selectTab('ANNUAL');
+      annualBtn.className = isAnnual
+        ? 'ml-1 px-4 py-1.5 rounded-xl bg-amber-400 text-black font-extrabold shrink-0 shadow shadow-amber-400/20 cursor-pointer transition'
+        : 'ml-1 px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/35 shrink-0 cursor-pointer transition';
+      annualBtn.textContent = '📊 Fechamento Anual';
+      nav.appendChild(annualBtn);
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderActiveView();
+    }
+
+    function renderActiveView() {
+      const monthView = document.getElementById('monthView');
+      const annualView = document.getElementById('annualView');
+
+      if (state.activeTab === 'ANNUAL') {
+        monthView.classList.add('hidden');
+        annualView.classList.remove('hidden');
+        renderAnnualView();
+      } else {
+        annualView.classList.add('hidden');
+        monthView.classList.remove('hidden');
+        renderMonthView();
+      }
+    }
+
+    function getMonthSummary(monthIdx, year = state.year) {
+      const txs = getYearTransactions(year).filter((t) => {
+        const d = new Date(t.date + 'T00:00:00');
+        return d.getMonth() === monthIdx;
+      });
+
+      let income = 0;
+      let expense = 0;
+      let tax = 0;
+
+      txs.forEach((t) => {
+        const amt = Number(t.amount || 0);
+        if (t.type === 'INCOME') income += amt;
+        else if (t.type === 'EXPENSE') expense += amt;
+        else if (t.type === 'TAX') tax += amt;
+      });
+
+      const totalOut = expense + tax;
+      const profit = income - totalOut;
+
+      return { txs, income, expense, tax, totalOut, profit };
+    }
+
+    function renderMonthView() {
+      const m = MONTHS[state.activeTab] || MONTHS[0];
+      document.getElementById('currentMonthTitle').textContent = `${m.name} ${state.year}`;
+      document.getElementById('currentMonthKanji').textContent = m.kanji;
+
+      const summary = getMonthSummary(m.idx, state.year);
+      document.getElementById('monthIncomeTotal').textContent = formatJPY(summary.income);
+      document.getElementById('monthExpenseTotal').textContent = formatJPY(summary.expense);
+      document.getElementById('monthExpenseCount').textContent = `${summary.txs.length} lançamento(s)`;
+      document.getElementById('monthTaxTotal').textContent = formatJPY(summary.tax);
+      document.getElementById('monthProfitTotal').textContent = formatJPY(summary.profit);
+      document.getElementById('monthGrandTotal').textContent = `Saídas: ${formatJPY(summary.totalOut)}`;
+
+      // Renderiza a lista de entradas do mês com ações de editar e excluir
+      const incomeListEl = document.getElementById('monthIncomeItemsList');
+      const incomeTxs = summary.txs
+        .filter((t) => t.type === 'INCOME')
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      if (incomeTxs.length === 0) {
+        incomeListEl.innerHTML = `<p class="text-xs text-zinc-500 italic">Nenhuma entrada registrada em ${m.short}.</p>`;
+      } else {
+        incomeListEl.innerHTML = incomeTxs.map((t) => `
+          <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs text-zinc-500">${t.date}</span>
+              <span class="font-bold text-zinc-100">${escapeHtml(t.description)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-emerald-400">+${formatJPY(t.amount)}</span>
+              <button type="button" onclick="editTransaction('${t.id}')" class="text-xs font-bold text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>
+              <button type="button" onclick="deleteTransaction('${t.id}')" class="text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Renderiza os cards por categoria do mês
+      const catCardsEl = document.getElementById('monthCategoryCards');
+      catCardsEl.innerHTML = CATEGORY_ITEMS.map((item) => {
+        const itemTxs = summary.txs.filter((t) => t.categoryId === item.id || t.category === item.label);
+        const itemSum = itemTxs.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+        return `
+          <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-base">${item.icon}</span>
+                  <h3 class="font-bold text-zinc-100 text-sm sm:text-base">${escapeHtml(item.label)}</h3>
+                </div>
+                <p class="text-xs text-zinc-500 mt-0.5 pl-6">${escapeHtml(item.rubric)}</p>
+              </div>
+              <span class="text-base sm:text-lg font-extrabold text-white shrink-0">${formatJPY(itemSum)}</span>
+            </div>
+
+            <div class="border-t border-zinc-900 pt-2.5 text-xs text-zinc-500 italic">
+              ${itemTxs.length === 0
+                ? `Nenhum gasto lançado neste item em ${m.short}.`
+                : itemTxs.map((t) => `
+                  <div class="not-italic text-zinc-300 font-medium flex flex-wrap items-center justify-between gap-2 py-1 border-b border-zinc-900/80 last:border-b-0">
+                    <span>${t.date} • ${escapeHtml(t.description)}</span>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-white">${formatJPY(t.amount)}</span>
+                      <button type="button" onclick="editTransaction('${t.id}')" class="text-[11px] font-bold text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 px-2 py-0.5 rounded-md cursor-pointer">Editar</button>
+                      <button type="button" onclick="deleteTransaction('${t.id}')" class="text-[11px] font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2 py-0.5 rounded-md cursor-pointer">Excluir</button>
+                    </div>
+                  </div>
+                `).join('')
+              }
+            </div>
+
+            <div class="border-t border-zinc-900 pt-2.5 flex items-center justify-between gap-2">
+              <button type="button" onclick="openExpenseModalForCategory('${item.id}')" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer">
+                + Adicionar ${escapeHtml(item.shortLabel)}
+              </button>
+              <button type="button" onclick="openPhotoModalForCategory('${item.id}')" class="text-xs font-bold text-zinc-300 hover:text-emerald-400 flex items-center gap-1 cursor-pointer">
+                <span>📷</span>
+                <span>Foto Recibo</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Renderiza a lista geral de lançamentos do mês com filtro
+      const filterType = document.getElementById('filterTypeSelect').value;
+      const filtered = summary.txs
+        .filter((t) => filterType === 'ALL' || t.type === filterType)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const listEl = document.getElementById('monthTransactionsList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center text-zinc-500 text-sm">
+            Nenhum lançamento em <strong class="text-zinc-300">${m.name} ${state.year}</strong> ainda.<br/>
+            Clique em <strong class="text-zinc-200">+ Gasto / Imposto Manual</strong> ou <strong class="text-zinc-200">Foto do Recibo</strong> para começar.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((tx) => {
+        const badgeMap = {
+          INCOME: `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entrada (収入)</span>`,
+          EXPENSE: `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Gasto (経費)</span>`,
+          TAX: `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Hoken / Imposto</span>`
+        };
+        const isIncome = tx.type === 'INCOME';
+        const amountColor = isIncome ? 'text-emerald-400' : (tx.type === 'EXPENSE' ? 'text-rose-400' : 'text-amber-400');
+        const sign = isIncome ? '+' : '-';
+
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-900/60 transition">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-mono font-bold text-zinc-500">${tx.date}</span>
+                ${badgeMap[tx.type] || ''}
+                <span class="text-xs font-semibold text-zinc-300 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">${escapeHtml(tx.category || '')}</span>
+              </div>
+              <p class="font-bold text-zinc-100 text-sm">${escapeHtml(tx.description)}</p>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-3">
+              <span class="font-extrabold text-base ${amountColor}">${sign}${formatJPY(tx.amount)}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="editTransaction('${tx.id}')" class="text-xs font-bold text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg cursor-pointer">Editar</button>
+                <button type="button" onclick="deleteTransaction('${tx.id}')" class="text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1.5 rounded-lg cursor-pointer">Excluir</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnnualView() {
+      document.getElementById('annualTitle').textContent = `Fechamento Anual ${state.year} (確定申告)`;
+
+      let totalIncome = 0;
+      let totalExpenses = 0;
+      let totalTaxes = 0;
+
+      const tbody = document.getElementById('annualTableBody');
+      tbody.innerHTML = '';
+
+      MONTHS.forEach((m) => {
+        const s = getMonthSummary(m.idx, state.year);
+        totalIncome += s.income;
+        totalExpenses += s.expense;
+        totalTaxes += s.tax;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/60 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-zinc-100">${m.name} <span class="text-xs text-zinc-500">(${m.kanji})</span></td>
+          <td class="py-3 px-4 text-right font-semibold text-emerald-400">${formatJPY(s.income)}</td>
+          <td class="py-3 px-4 text-right font-semibold text-rose-400">${formatJPY(s.expense)}</td>
+          <td class="py-3 px-4 text-right font-semibold text-amber-400">${formatJPY(s.tax)}</td>
+          <td class="py-3 px-4 text-right font-extrabold ${s.profit >= 0 ? 'text-indigo-400' : 'text-rose-400'}">${formatJPY(s.profit)}</td>
+          <td class="py-3 px-4 text-center">
+            <button type="button" onclick="selectTab(${m.idx})" class="text-xs font-bold text-indigo-400 hover:underline cursor-pointer">Abrir mês</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const yearTxs = getYearTransactions(state.year);
+      const catBody = document.getElementById('annualCategoryTableBody');
+      catBody.innerHTML = CATEGORY_ITEMS.map((item) => {
+        const sum = yearTxs
+          .filter((t) => t.categoryId === item.id || t.category === item.label)
+          .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+        return `
+          <tr class="hover:bg-zinc-900/60">
+            <td class="py-2.5 px-4 font-semibold text-zinc-100">${item.icon} ${escapeHtml(item.label)}</td>
+            <td class="py-2.5 px-4 text-xs text-zinc-400">${escapeHtml(item.rubric)}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-zinc-300">${formatJPY(sum)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold text-white">${formatJPY(sum)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const annualProfit = totalIncome - (totalExpenses + totalTaxes);
+
+      document.getElementById('annualIncome').textContent = formatJPY(totalIncome);
+      document.getElementById('annualExpenses').textContent = formatJPY(totalExpenses);
+      document.getElementById('annualTaxes').textContent = formatJPY(totalTaxes);
+      document.getElementById('annualProfit').textContent = formatJPY(annualProfit);
+    }
+
+    function populateSelects() {
+      const ocrCat = document.getElementById('ocrCategory');
+      ocrCat.innerHTML = CATEGORY_ITEMS.map((c) => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('');
+      updateCategoryDropdownForType('EXPENSE');
+    }
+
+    function updateCategoryDropdownForType(type, selectedId = null) {
+      const wrapper = document.getElementById('txCategoryWrapper');
+      const select = document.getElementById('txCategory');
+
+      if (type === 'INCOME') {
+        wrapper.classList.add('hidden');
+        select.innerHTML = `<option value="income">Entrada / Recebimento (収入)</option>`;
+        toggleDescriptionField();
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      const filteredItems = CATEGORY_ITEMS.filter((c) => c.type === type);
+      const list = filteredItems.length > 0 ? filteredItems : CATEGORY_ITEMS;
+      select.innerHTML = list.map((c) => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('');
+      if (selectedId) {
+        const exists = Array.from(select.options).some((o) => o.value === selectedId);
+        if (exists) select.value = selectedId;
+      }
+      toggleDescriptionField();
+    }
+
+    function toggleDescriptionField() {
+      const type = document.getElementById('txType').value;
+      const catId = document.getElementById('txCategory').value;
+      const descWrapper = document.getElementById('txDescriptionWrapper');
+      const descInput = document.getElementById('txDescription');
+      const show = type === 'INCOME' || catId === 'others' || catId === 'car';
+      if (show) {
+        descWrapper.classList.remove('hidden');
+        descInput.required = true;
+      } else {
+        descWrapper.classList.add('hidden');
+        descInput.required = false;
+      }
+    }
+
+    function toggleOcrDescriptionField() {
+      const catId = document.getElementById('ocrCategory').value;
+      const descWrapper = document.getElementById('ocrDescriptionWrapper');
+      if (catId === 'others' || catId === 'car') {
+        descWrapper.classList.remove('hidden');
+      } else {
+        descWrapper.classList.add('hidden');
+      }
+    }
+
+    function setFormType(type, selectedCategoryId = null) {
+      document.getElementById('txType').value = type;
+      const styles = {
+        INCOME: 'bg-emerald-500/15 border-emerald-500 text-emerald-300',
+        EXPENSE: 'bg-rose-500/15 border-rose-500 text-rose-300',
+        TAX: 'bg-amber-500/15 border-amber-500 text-amber-300'
+      };
+      ['INCOME', 'EXPENSE', 'TAX'].forEach((t) => {
+        const btn = document.getElementById(`typeBtn${t}`);
+        if (t === type) {
+          btn.className = `type-pill py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer ${styles[t]}`;
+        } else {
+          btn.className = 'type-pill py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer bg-black border-zinc-800 text-zinc-400';
+        }
+      });
+      updateCategoryDropdownForType(type, selectedCategoryId);
+    }
+
+    function getDefaultDateForActiveMonth() {
+      const mIdx = typeof state.activeTab === 'number' ? state.activeTab : 0;
+      const monthStr = String(mIdx + 1).padStart(2, '0');
+      return `${state.year}-${monthStr}-15`;
+    }
+
+    function openIncomeModal() {
+      openExpenseModal('INCOME', 'income');
+    }
+
+    function openExpenseModal(defaultType = 'EXPENSE', categoryId = null) {
+      document.getElementById('editTxId').value = '';
+      document.getElementById('expenseModalTitle').textContent = 'Novo Lançamento';
+      document.getElementById('txDate').value = getDefaultDateForActiveMonth();
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txDescription').value = '';
+      setFormType(defaultType, categoryId);
+      document.getElementById('expenseModal').classList.remove('hidden');
+    }
+
+    function openExpenseModalForCategory(categoryId) {
+      const item = CATEGORY_ITEMS.find((c) => c.id === categoryId) || CATEGORY_ITEMS[0];
+      openExpenseModal(item.type, item.id);
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expenseModal').classList.add('hidden');
+    }
+
+    function editTransaction(id) {
+      const txs = getYearTransactions(state.year);
+      const tx = txs.find((item) => item.id === id);
+      if (!tx) return;
+
+      document.getElementById('editTxId').value = tx.id;
+      document.getElementById('expenseModalTitle').textContent = 'Editar Lançamento';
+      setFormType(tx.type, tx.categoryId || null);
+      document.getElementById('txDate').value = tx.date;
+      document.getElementById('txAmount').value = tx.amount;
+      document.getElementById('txDescription').value = tx.description;
+      document.getElementById('expenseModal').classList.remove('hidden');
+    }
+
+    function saveExpenseForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editTxId').value;
+      const type = document.getElementById('txType').value;
+      const date = document.getElementById('txDate').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const categoryId = type === 'INCOME' ? 'income' : document.getElementById('txCategory').value;
+      const catObj = type === 'INCOME'
+        ? { id: 'income', label: 'Entrada / Recebimento (収入)' }
+        : (CATEGORY_ITEMS.find((c) => c.id === categoryId) || CATEGORY_ITEMS[0]);
+      const category = catObj.label;
+      const rawDescription = document.getElementById('txDescription').value.trim();
+      const needsDescription = type === 'INCOME' || categoryId === 'others' || categoryId === 'car';
+      const description = needsDescription ? rawDescription : catObj.shortLabel;
+
+      if (!date || !amount || amount <= 0 || (needsDescription && !description)) {
+        showToast(needsDescription ? 'Preencha data, valor e descrição.' : 'Preencha data e valor.', 'error');
+        return;
+      }
+
+      const txYear = parseInt(date.split('-')[0], 10) || state.year;
+      ensureYearExists(txYear);
+      const list = state.data[txYear].transactions;
+
+      if (editId) {
+        const idx = list.findIndex((i) => i.id === editId);
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], type, date, amount, categoryId, category, description };
+        }
+        showToast('Lançamento atualizado!');
+      } else {
+        list.push({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type,
+          date,
+          amount,
+          categoryId,
+          category,
+          description
+        });
+        showToast('Lançamento salvo!');
+      }
+
+      persistStore();
+      closeExpenseModal();
+
+      const txMonth = parseInt(date.split('-')[1], 10) - 1;
+      if (txYear === state.year && state.activeTab !== 'ANNUAL') {
+        state.activeTab = txMonth;
+      }
+      renderAll();
+    }
+
+    function deleteTransaction(id) {
+      const list = getYearTransactions(state.year);
+      state.data[state.year].transactions = list.filter((t) => t.id !== id);
+      persistStore();
+      renderAll();
+      showToast('Lançamento removido');
+    }
+
+    function openPhotoModal(categoryId = null) {
+      currentReceiptBase64 = null;
+      document.getElementById('receiptFileInput').value = '';
+      document.getElementById('photoPlaceholder').classList.remove('hidden');
+      document.getElementById('photoPreviewBox').classList.add('hidden');
+      document.getElementById('ocrStatusBox').classList.add('hidden');
+      document.getElementById('ocrDate').value = getDefaultDateForActiveMonth();
+      document.getElementById('ocrAmount').value = '';
+      document.getElementById('ocrDescription').value = '';
+      if (categoryId) {
+        document.getElementById('ocrCategory').value = categoryId;
+      }
+      toggleOcrDescriptionField();
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function openPhotoModalForCategory(categoryId) {
+      openPhotoModal(categoryId);
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').classList.add('hidden');
+    }
+
+    function handleReceiptFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      currentReceiptMime = file.type || 'image/jpeg';
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        document.getElementById('receiptPreviewImg').src = dataUrl;
+        currentReceiptBase64 = dataUrl.split(',')[1];
+        document.getElementById('photoPlaceholder').classList.add('hidden');
+        document.getElementById('photoPreviewBox').classList.remove('hidden');
+        analyzeReceiptWithAI();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Analisa o recibo fotográfico usando o modelo gemini-3.5-flash-lite com repetição em caso de instabilidade
+    async function analyzeReceiptWithAI() {
+      if (!currentReceiptBase64) {
+        showToast('Selecione ou tire uma foto primeiro.', 'error');
+        return;
+      }
+
+      const statusBox = document.getElementById('ocrStatusBox');
+      const btn = document.getElementById('analyzeReceiptBtn');
+      statusBox.classList.remove('hidden');
+      statusBox.textContent = '✨ Analisando recibo com IA (gemini-3.5-flash-lite)...';
+      btn.disabled = true;
+
+      const apiKey = "AQ.Ab8RN6INvpxs71HMQZft8-r_ZsK-qjI4GsyK07yW5aMwSc-mdg";
+      const prompt = `Analise esta foto de recibo/nota fiscal (pode estar em japonês ou português).
+Retorne APENAS um JSON válido sem markdown com as chaves:
+{"date":"YYYY-MM-DD","rawDateText":"texto_exato_da_data_no_recibo","amount":numero_inteiro_em_iene,"description":"nome_loja_ou_resumo","categoryId":"um_dos_ids_abaixo"}
+
+ATENÇÃO CRÍTICA SOBRE A DATA ("date"):
+- Estamos na década de 2020 (anos 2025, 2026, 2027...).
+- No Japão moderno, recibos frequentemente imprimem o ano ocidental abreviado com 2 dígitos seguido de 年, como "26年11月1日" ou "26年11月01日" ou "26/11/1" ou "26.11.1". Isso significa ANO 2026 (2026-11-01).
+- PROIBIDO interpretar "26年" como Era Heisei 26 (2014). Nunca retorne 2014 quando o recibo mostrar "26年" ou "26/".
+- Da mesma forma: "25年" = 2025, "26年" = 2026, "27年" = 2027, "28年" = 2028.
+- Só use cálculo de era japonesa se estiver escrito explicitamente "令和" (Reiwa: 令和7年 = 2025, 令和8年 = 2026, 令和9年 = 2027).
+- Formate "date" obrigatoriamente como "YYYY-MM-DD" (ex: "2026-11-01").
+- Se não encontrar nenhuma data no recibo, use "${getDefaultDateForActiveMonth()}".
+
+IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}.`;
+
+      const payload = {
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: currentReceiptMime, data: currentReceiptBase64 } }
+          ]
+        }]
+      };
+
+      const maxRetries = 3;
+      let delayMs = 900;
+
+      try {
+        let json = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (resp.ok) {
+            json = await resp.json();
+            break;
+          }
+
+          if ((resp.status === 429 || resp.status >= 500) && attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, delayMs));
+            delayMs *= 2;
+            continue;
+          }
+
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleanJson = rawText.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleanJson);
+
+        // Blindagem extra em código: se o recibo tinha "26年" (sem 平成) e a IA ainda retornou 2014, corrige para 2026
+        let finalDate = parsed.date || '';
+        const rawDateStr = String(parsed.rawDateText || '');
+        if (/^2014-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
+          finalDate = finalDate.replace(/^2014-/, '2026-');
+        } else if (/^2013-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
+          finalDate = finalDate.replace(/^2013-/, '2025-');
+        } else if (/^2015-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
+          finalDate = finalDate.replace(/^2015-/, '2027-');
+        }
+
+        if (finalDate) document.getElementById('ocrDate').value = finalDate;
+        if (parsed.amount) document.getElementById('ocrAmount').value = parseInt(parsed.amount, 10) || '';
+        if (parsed.description) document.getElementById('ocrDescription').value = parsed.description;
+        if (parsed.categoryId) {
+          const sel = document.getElementById('ocrCategory');
+          const match = Array.from(sel.options).find((o) => o.value === parsed.categoryId);
+          if (match) sel.value = match.value;
+          toggleOcrDescriptionField();
+        }
+
+        statusBox.textContent = '✅ Dados extraídos do recibo! Confira e clique em "Salvar no Mês".';
+      } catch (err) {
+        console.warn('Leitura automática indisponível:', err);
+        statusBox.textContent = '⚠️ Não foi possível ler automaticamente. Preencha os campos manualmente abaixo.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function saveReceiptTransaction() {
+      const date = document.getElementById('ocrDate').value || getDefaultDateForActiveMonth();
+      const amount = Number(document.getElementById('ocrAmount').value);
+      const categoryId = document.getElementById('ocrCategory').value;
+      const catObj = CATEGORY_ITEMS.find((c) => c.id === categoryId) || CATEGORY_ITEMS[0];
+      const rawDesc = document.getElementById('ocrDescription').value.trim();
+      const description = ((categoryId === 'others' || categoryId === 'car') && rawDesc) ? rawDesc : catObj.shortLabel;
+
+      if (!amount || amount <= 0) {
+        showToast('Informe o valor do recibo em ¥.', 'error');
+        return;
+      }
+
+      const txYear = parseInt(date.split('-')[0], 10) || state.year;
+      ensureYearExists(txYear);
+      state.data[txYear].transactions.push({
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: catObj.type,
+        date,
+        amount,
+        categoryId: catObj.id,
+        category: catObj.label,
+        description: `📷 ${description}`
+      });
+
+      persistStore();
+      closePhotoModal();
+
+      const txMonth = parseInt(date.split('-')[1], 10) - 1;
+      if (txYear === state.year) {
+        state.activeTab = txMonth;
+      }
+      renderAll();
+      showToast('Recibo salvo no mês!');
+    }
+
+    // Constrói um documento PDF válido em bytes com tabela de referência cruzada (xref)
+    function generateSimplePDFBytes(lines) {
+      const encoder = new TextEncoder();
+      const escapePdfText = (str) => {
+        const ascii = String(str || '')
+          .replace(/¥/g, '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^\x20-\x7E]/g, '');
+        return ascii.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      };
+
+      const linesPerPage = 54;
+      const pages = [];
+      for (let i = 0; i < lines.length; i += linesPerPage) {
+        pages.push(lines.slice(i, i + linesPerPage));
+      }
+      if (pages.length === 0) pages.push(['']);
+
+      const pageCount = pages.length;
+      const objects = [];
+      const pageRefs = [];
+      for (let p = 0; p < pageCount; p++) {
+        pageRefs.push(`${4 + p * 2} 0 R`);
+      }
+
+      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+      objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n');
+
+      pages.forEach((pageLines, pIdx) => {
+        const pageObjNum = 4 + pIdx * 2;
+        const contentObjNum = 5 + pIdx * 2;
+
+        const cmds = ['BT', '/F1 8.5 Tf', '32 805 Td', '13.5 TL'];
+        pageLines.forEach((line, lIdx) => {
+          if (pIdx === 0 && lIdx === 0) {
+            cmds.push('/F1 11.5 Tf');
+            cmds.push(`(${escapePdfText(line)}) Tj`);
+            cmds.push('/F1 8.5 Tf');
+            cmds.push('T*');
+          } else {
+            cmds.push(`(${escapePdfText(line)}) Tj`);
+            cmds.push('T*');
+          }
+        });
+        cmds.push('ET');
+        const streamStr = cmds.join('\n');
+        const streamLen = encoder.encode(streamStr).length;
+
+        objects.push(`${pageObjNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contentObjNum} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n`);
+        objects.push(`${contentObjNum} 0 obj\n<< /Length ${streamLen} >>\nstream\n${streamStr}\nendstream\nendobj\n`);
+      });
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj) => {
+        offsets.push(encoder.encode(pdf).length);
+        pdf += obj;
+      });
+
+      const xrefOffset = encoder.encode(pdf).length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+      return encoder.encode(pdf);
+    }
+
+    function formatPdfNumber(val) {
+      const num = Math.round(Number(val || 0));
+      return num.toLocaleString('ja-JP');
+    }
+
+    // Gera e salva o PDF do Fechamento Anual iniciando na pasta Documentos
+    async function saveAnnualPDF() {
+      let totalIncome = 0;
+      let totalExpenses = 0;
+      let totalTaxes = 0;
+
+      const monthSummaryLines = [];
+      const monthCategoryDetailLines = [];
+
+      MONTHS.forEach((m) => {
+        const s = getMonthSummary(m.idx, state.year);
+        totalIncome += s.income;
+        totalExpenses += s.expense;
+        totalTaxes += s.tax;
+
+        monthSummaryLines.push(
+          `${m.name.padEnd(10, ' ')} | Ent: ${formatPdfNumber(s.income).padEnd(10, ' ')} | Gastos: ${formatPdfNumber(s.expense).padEnd(10, ' ')} | Hoken: ${formatPdfNumber(s.tax).padEnd(9, ' ')} | Lucro: ${formatPdfNumber(s.profit)}`
+        );
+
+        monthCategoryDetailLines.push(`>>> ${m.name.toUpperCase()} ${state.year} (Entradas: ${formatPdfNumber(s.income)} | Total Saidas: ${formatPdfNumber(s.totalOut)} | Lucro: ${formatPdfNumber(s.profit)})`);
+        let hasAnyCategoryInMonth = false;
+        CATEGORY_ITEMS.forEach((item) => {
+          const itemMonthTxs = s.txs.filter((t) => t.categoryId === item.id || t.category === item.label);
+          if (itemMonthTxs.length === 0) return;
+
+          if (item.id === 'others' || item.id === 'car') {
+            const grouped = new Map();
+            itemMonthTxs.forEach((t) => {
+              const desc = (t.description || '').replace(/^📷\s*/, '').replace(/\s+/g, ' ').trim();
+              const labelKey = (desc && desc !== item.label && desc !== item.shortLabel)
+                ? `${item.label} (${desc})`
+                : item.label;
+              grouped.set(labelKey, (grouped.get(labelKey) || 0) + Number(t.amount || 0));
+            });
+            grouped.forEach((val, labelKey) => {
+              if (val > 0) {
+                hasAnyCategoryInMonth = true;
+                const cleanLabel = labelKey.length > 48 ? labelKey.slice(0, 45) + '...' : labelKey;
+                monthCategoryDetailLines.push(`  - ${cleanLabel.padEnd(50, ' ')} | ${formatPdfNumber(val)}`);
+              }
+            });
+          } else {
+            const catMonthSum = itemMonthTxs.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+            if (catMonthSum > 0) {
+              hasAnyCategoryInMonth = true;
+              const cleanLabel = item.label.length > 48 ? item.label.slice(0, 45) + '...' : item.label;
+              monthCategoryDetailLines.push(`  - ${cleanLabel.padEnd(50, ' ')} | ${formatPdfNumber(catMonthSum)}`);
+            }
+          }
+        });
+        if (!hasAnyCategoryInMonth) {
+          monthCategoryDetailLines.push('  (Nenhum gasto registrado neste mes)');
+        }
+        monthCategoryDetailLines.push('');
+      });
+
+      const yearTxs = getYearTransactions(state.year);
+      const annualCatLines = [];
+      CATEGORY_ITEMS.forEach((item) => {
+        const itemYearTxs = yearTxs.filter((t) => t.categoryId === item.id || t.category === item.label);
+        if (itemYearTxs.length === 0) return;
+
+        if (item.id === 'others' || item.id === 'car') {
+          const grouped = new Map();
+          itemYearTxs.forEach((t) => {
+            const desc = (t.description || '').replace(/^📷\s*/, '').replace(/\s+/g, ' ').trim();
+            const labelKey = (desc && desc !== item.label && desc !== item.shortLabel)
+              ? `${item.label} (${desc})`
+              : item.label;
+            grouped.set(labelKey, (grouped.get(labelKey) || 0) + Number(t.amount || 0));
+          });
+          grouped.forEach((val, labelKey) => {
+            if (val > 0) {
+              const cleanLabel = labelKey.length > 48 ? labelKey.slice(0, 45) + '...' : labelKey;
+              annualCatLines.push(`  * ${cleanLabel.padEnd(50, ' ')} | ${formatPdfNumber(val)}`);
+            }
+          });
+        } else {
+          const sum = itemYearTxs.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+          if (sum > 0) {
+            const cleanLabel = item.label.length > 48 ? item.label.slice(0, 45) + '...' : item.label;
+            annualCatLines.push(`  * ${cleanLabel.padEnd(50, ' ')} | ${formatPdfNumber(sum)}`);
+          }
+        }
+      });
+      if (annualCatLines.length === 0) {
+        annualCatLines.push('  (Nenhum gasto registrado no ano)');
+      }
+
+      const annualProfit = totalIncome - (totalExpenses + totalTaxes);
+
+      const pdfLines = [
+        `KojinFlow JP - Fechamento Anual ${state.year}`,
+        `Gerado em: ${new Date().toLocaleDateString('pt-BR')}`,
+        '==============================================================================',
+        `Entradas do Ano (Shunyu):      ${formatPdfNumber(totalIncome)}`,
+        `Gastos Brutos (Keihi):         ${formatPdfNumber(totalExpenses)}`,
+        `Hoken & Seguros:               ${formatPdfNumber(totalTaxes)}`,
+        `Total Geral de Saidas no Ano:  ${formatPdfNumber(totalExpenses + totalTaxes)}`,
+        `Lucro Anual (Rieki):           ${formatPdfNumber(annualProfit)}`,
+        '==============================================================================',
+        '',
+        '1. DETALHAMENTO POR CATEGORIA - MES A MES (JANEIRO A DEZEMBRO):',
+        '------------------------------------------------------------------------------',
+        ...monthCategoryDetailLines,
+        '==============================================================================',
+        '2. SOMA TOTAL DO ANO POR CATEGORIA (CONSOLIDADO ANUAL):',
+        '------------------------------------------------------------------------------',
+        ...annualCatLines,
+        '------------------------------------------------------------------------------',
+        `  TOTAL GERAL DAS CATEGORIAS NO ANO:                   | ${formatPdfNumber(totalExpenses + totalTaxes)}`,
+        '==============================================================================',
+        '',
+        '3. RESUMO FINANCEIRO MES A MES:',
+        '------------------------------------------------------------------------------',
+        ...monthSummaryLines
+      ];
+
+      const pdfBytes = generateSimplePDFBytes(pdfLines);
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const fileName = `KojinFlow_Fechamento_${state.year}.pdf`;
+
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            startIn: 'documents',
+            types: [
+              {
+                description: 'Documento PDF',
+                accept: { 'application/pdf': ['.pdf'] }
+              }
+            ]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          showToast(`PDF salvo em Documentos: ${handle.name || fileName}`);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          console.warn('Falha ao usar showSaveFilePicker para PDF, usando download padrão:', err);
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`PDF salvo: ${fileName}`);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Configuração leve de PWA com ícone em canvas
+    (function setupPWA() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 192;
+        iconCanvas.height = 192;
+        const ctx = iconCanvas.getContext('2d');
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 192, 192, 40);
+        ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.font = 'bold 84px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('確定', 96, 102);
+        const iconPng = iconCanvas.toDataURL('image/png');
+
+        const manifest = {
+          name: 'KojinFlow JP',
+          short_name: 'KojinFlow JP',
+          description: 'Controle Mês a Mês & Fechamento Kakutei Shinkoku',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#000000',
+          theme_color: '#000000',
+          icons: [
+            {
+              src: iconPng,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('Configuração PWA ignorada:', e);
+      }
+    })();
+
+    // =========================================================
+    // FILE SYSTEM ACCESS API (DOCUMENTOS) & BACKUP JSON
+    // =========================================================
+    const HANDLE_DB_NAME = 'kojinflow_fs_handles_v1';
+    const HANDLE_STORE = 'handles';
+    const DOC_HANDLE_KEY = 'documents_json_file';
+    let docFileHandle = null;
+    let docFileName = null;
+    let isSyncingToDocFile = false;
+
+    function supportsFileSystemAccess() {
+      return typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+    }
+
+    function openHandleDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          resolve(null);
+          return;
+        }
+        const req = indexedDB.open(HANDLE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(HANDLE_STORE)) {
+            db.createObjectStore(HANDLE_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveHandleToIDB(handle) {
+      try {
+        const db = await openHandleDB();
+        if (!db) return;
+        const tx = db.transaction(HANDLE_STORE, 'readwrite');
+        tx.objectStore(HANDLE_STORE).put(handle, DOC_HANDLE_KEY);
+      } catch (e) {
+        console.warn('Não foi possível salvar referência do arquivo:', e);
+      }
+    }
+
+    async function loadHandleFromIDB() {
+      try {
+        const db = await openHandleDB();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction(HANDLE_STORE, 'readonly');
+          const req = tx.objectStore(HANDLE_STORE).get(DOC_HANDLE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function verifyWritePermission(fileHandle, askIfNeeded = true) {
+      if (!fileHandle || typeof fileHandle.queryPermission !== 'function') return false;
+      const opts = { mode: 'readwrite' };
+      const status = await fileHandle.queryPermission(opts);
+      if (status === 'granted') return true;
+      if (!askIfNeeded) return false;
+      const requested = await fileHandle.requestPermission(opts);
+      return requested === 'granted';
+    }
+
+    function buildBackupPayload() {
+      return {
+        app: 'KojinFlow JP',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        year: state.year,
+        data: state.data
+      };
+    }
+
+    function applyImportedPayload(parsed, sourceLabel = 'arquivo JSON') {
+      if (!parsed || typeof parsed !== 'object') {
+        showToast('Arquivo JSON inválido.', 'error');
+        return false;
+      }
+      const incomingData = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      const normalizedData = {};
+      let importedCount = 0;
+
+      Object.keys(incomingData).forEach((yrKey) => {
+        const yrNum = parseInt(yrKey, 10);
+        const entry = incomingData[yrKey];
+        if (!Number.isNaN(yrNum) && entry && Array.isArray(entry.transactions)) {
+          normalizedData[yrNum] = {
+            transactions: entry.transactions.filter((t) => t && t.date && typeof t.amount !== 'undefined')
+          };
+          importedCount += normalizedData[yrNum].transactions.length;
+        }
+      });
+
+      if (Object.keys(normalizedData).length === 0) {
+        showToast('Nenhum dado compatível encontrado no JSON.', 'error');
+        return false;
+      }
+
+      state.data = normalizedData;
+      if (parsed.year && normalizedData[parsed.year]) {
+        state.year = parseInt(parsed.year, 10);
+        const yearSel = document.getElementById('yearSelect');
+        if (yearSel) yearSel.value = String(state.year);
+      } else {
+        const yearsSorted = Object.keys(normalizedData).map(Number).sort((a, b) => b - a);
+        if (!normalizedData[state.year] && yearsSorted.length > 0) {
+          state.year = yearsSorted[0];
+          const yearSel = document.getElementById('yearSelect');
+          if (yearSel) yearSel.value = String(state.year);
+        }
+      }
+
+      ensureYearExists(state.year);
+      persistStore(true);
+      renderAll();
+      showToast(`Dados carregados de ${sourceLabel} (${importedCount} lançamento(s)).`);
+      return true;
+    }
+
+    async function writeStateToLinkedFile(showFeedback = false) {
+      if (!docFileHandle || isSyncingToDocFile) return false;
+      isSyncingToDocFile = true;
+      try {
+        const permitted = await verifyWritePermission(docFileHandle, false);
+        if (!permitted) {
+          updateFileStatusUI();
+          return false;
+        }
+        const writable = await docFileHandle.createWritable();
+        await writable.write(JSON.stringify(buildBackupPayload(), null, 2));
+        await writable.close();
+        docFileName = docFileHandle.name || docFileName || 'KojinFlow_Dados.json';
+        updateFileStatusUI('Salvo em ' + docFileName);
+        if (showFeedback) {
+          showToast(`Salvo em ${docFileName}`);
+        }
+        return true;
+      } catch (e) {
+        console.warn('Falha ao gravar no arquivo vinculado:', e);
+        updateFileStatusUI('Permissão/gravação pendente');
+        return false;
+      } finally {
+        isSyncingToDocFile = false;
+      }
+    }
+
+    async function pickOrCreateDocumentsFile() {
+      if (!supportsFileSystemAccess()) {
+        showToast('Seu navegador não suporta acesso direto à pasta. Use Exportar / Importar JSON.', 'error');
+        return;
+      }
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: `KojinFlow_Dados_${state.year}.json`,
+          startIn: 'documents',
+          types: [
+            {
+              description: 'Arquivo JSON KojinFlow JP',
+              accept: { 'application/json': ['.json'] }
+            }
+          ]
+        });
+        docFileHandle = handle;
+        docFileName = handle.name || `KojinFlow_Dados_${state.year}.json`;
+        await saveHandleToIDB(handle);
+        const ok = await writeStateToLinkedFile(true);
+        if (!ok) {
+          showToast('Arquivo vinculado, mas sem permissão de escrita.');
+        }
+        updateFileStatusUI();
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        showToast('Não foi possível vincular o arquivo em Documentos.', 'error');
+      }
+    }
+
+    async function openDocumentsFile() {
+      if (!supportsFileSystemAccess()) {
+        triggerImportJSON();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          startIn: 'documents',
+          multiple: false,
+          types: [
+            {
+              description: 'Arquivo JSON KojinFlow JP',
+              accept: { 'application/json': ['.json'] }
+            }
+          ]
+        });
+        if (!handle) return;
+        docFileHandle = handle;
+        docFileName = handle.name || 'KojinFlow_Dados.json';
+        await saveHandleToIDB(handle);
+        const file = await handle.getFile();
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        applyImportedPayload(parsed, docFileName);
+        updateFileStatusUI();
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        showToast('Erro ao abrir o arquivo selecionado.', 'error');
+      }
+    }
+
+    async function exportBackupJSON() {
+      try {
+        const payload = JSON.stringify(buildBackupPayload(), null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const stamp = new Date().toISOString().slice(0, 10);
+        const fileName = `KojinFlow_Backup_${state.year}_${stamp}.json`;
+
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: fileName,
+              startIn: 'documents',
+              types: [
+                {
+                  description: 'Arquivo JSON KojinFlow JP',
+                  accept: { 'application/json': ['.json'] }
+                }
+              ]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            showToast(`Backup JSON salvo em Documentos: ${handle.name || fileName}`);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            console.warn('Falha ao usar showSaveFilePicker para JSON, usando download padrão:', err);
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON exportado!');
+      } catch (e) {
+        showToast('Erro ao exportar JSON.', 'error');
+      }
+    }
+
+    function triggerImportJSON() {
+      const input = document.getElementById('jsonBackupFileInput');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportJSONFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          applyImportedPayload(parsed, file.name);
+        } catch (err) {
+          showToast('JSON inválido ou corrompido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateFileStatusUI(customNote = null) {
+      const badge = document.getElementById('docFileStatusBadge');
+      const hint = document.getElementById('docFilePathHint');
+      if (!badge || !hint) return;
+
+      if (docFileHandle) {
+        const name = docFileName || docFileHandle.name || 'KojinFlow_Dados.json';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+        badge.textContent = `Arquivo vinculado: ${name}`;
+        hint.textContent = customNote
+          ? `${customNote} • Alterações também ficam em cache local e sincronizam ao salvar.`
+          : `Sincronização configurada com "${name}" na pasta escolhida. Use Exportar/Importar JSON para cópias extras.`;
+      } else if (supportsFileSystemAccess()) {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800';
+        badge.textContent = 'Cache local ativo';
+        hint.textContent = customNote || 'Clique em "Vincular / Salvar em Documentos" para salvar diretamente na pasta Documentos ou use Exportar/Importar JSON.';
+      } else {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35';
+        badge.textContent = 'Use Exportar / Importar JSON';
+        hint.textContent = customNote || 'Este navegador não suporta gravação direta em pasta. Use "Exportar JSON" para salvar e "Importar JSON" para carregar.';
+      }
+    }
+
+    async function initLinkedDocumentFile() {
+      if (!supportsFileSystemAccess()) {
+        updateFileStatusUI();
+        return;
+      }
+      const savedHandle = await loadHandleFromIDB();
+      if (savedHandle) {
+        docFileHandle = savedHandle;
+        docFileName = savedHandle.name || 'KojinFlow_Dados.json';
+        const permitted = await verifyWritePermission(docFileHandle, false);
+        if (permitted) {
+          await writeStateToLinkedFile(false);
+        } else {
+          updateFileStatusUI('Toque em "Vincular / Salvar em Documentos" ou "Abrir Arquivo" para reautorizar a gravação');
+        }
+      } else {
+        updateFileStatusUI();
+      }
+    }
+
+    // Inicialização completa da aplicação após carregamento do DOM
+    window.addEventListener('DOMContentLoaded', () => {
+      populateYears();
+      initStore();
+      populateSelects();
+      renderAll();
+      initLinkedDocumentFile();
+    });
+  </script>
+</body>
+</html>
