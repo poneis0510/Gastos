@@ -422,8 +422,8 @@
           </div>
 
           <div id="photoPreviewBox" class="hidden space-y-3">
-            <img id="receiptPreviewImg" src="" alt="Prévia do recibo" class="max-h-52 mx-auto rounded-xl shadow border border-zinc-800 object-contain" />
-            <div class="flex justify-center gap-2">
+            <img id="receiptPreviewImg" src="" alt="Prévia do recibo" class="max-h-52 mx-auto rounded-xl shadow border border-zinc-800 object-contain block" />
+            <div class="flex flex-wrap justify-center gap-2">
               <button type="button" onclick="document.getElementById('receiptFileInput').click()" class="text-xs font-bold text-zinc-200 bg-zinc-900 border border-zinc-700 px-3 py-1.5 rounded-lg hover:bg-zinc-800 cursor-pointer">Trocar Foto</button>
               <button type="button" id="analyzeReceiptBtn" onclick="analyzeReceiptWithAI()" class="text-xs font-extrabold text-black bg-emerald-400 hover:bg-emerald-300 px-3.5 py-1.5 rounded-lg shadow cursor-pointer">✨ Ler Recibo com IA</button>
               <button type="button" onclick="openApiKeyModal()" class="text-xs font-bold text-cyan-300 bg-zinc-900 border border-cyan-500/35 px-3 py-1.5 rounded-lg hover:bg-zinc-800 cursor-pointer">🔑 Chave API</button>
@@ -523,6 +523,7 @@
 
     let currentReceiptBase64 = null;
     let currentReceiptMime = 'image/jpeg';
+    let currentReceiptObjectUrl = null;
 
     // Formata números como Iene Japonês (¥)
     function formatJPY(val) {
@@ -1018,7 +1019,7 @@
       closeExpenseModal();
 
       const txMonth = parseInt(date.split('-')[1], 10) - 1;
-      if (txYear === state.year && state.activeTab !== 'ANNUAL') {
+      if (txYear === state.year && state.activeTab !== 'ANNUAL' && txMonth >= 0 && txMonth <= 11) {
         state.activeTab = txMonth;
       }
       renderAll();
@@ -1032,8 +1033,21 @@
       showToast('Lançamento removido');
     }
 
+    function releaseReceiptObjectUrl() {
+      if (currentReceiptObjectUrl) {
+        try {
+          URL.revokeObjectURL(currentReceiptObjectUrl);
+        } catch (_) {}
+        currentReceiptObjectUrl = null;
+      }
+    }
+
     function openPhotoModal(categoryId = null) {
+      releaseReceiptObjectUrl();
       currentReceiptBase64 = null;
+      currentReceiptMime = 'image/jpeg';
+      const imgEl = document.getElementById('receiptPreviewImg');
+      if (imgEl) imgEl.removeAttribute('src');
       document.getElementById('receiptFileInput').value = '';
       document.getElementById('photoPlaceholder').classList.remove('hidden');
       document.getElementById('photoPreviewBox').classList.add('hidden');
@@ -1047,6 +1061,15 @@
       toggleOcrDescriptionField();
       refreshApiKeyUI();
       document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function openPhotoModalForCategory(categoryId) {
+      openPhotoModal(categoryId);
+    }
+
+    function closePhotoModal() {
+      releaseReceiptObjectUrl();
+      document.getElementById('photoModal').classList.add('hidden');
     }
 
     function getGeminiApiKey() {
@@ -1148,6 +1171,109 @@
       }
     }
 
+    // Exibe a prévia imediatamente via URL.createObjectURL e lê base64 via FileReader
+    function handleReceiptFile(event) {
+      const statusBox = document.getElementById('ocrStatusBox');
+      const placeholderEl = document.getElementById('photoPlaceholder');
+      const previewBoxEl = document.getElementById('photoPreviewBox');
+      const imgEl = document.getElementById('receiptPreviewImg');
+
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '⚠️ Nenhum arquivo de imagem foi selecionado.';
+        }
+        return;
+      }
+
+      currentReceiptBase64 = null;
+      currentReceiptMime = file.type || 'image/jpeg';
+      releaseReceiptObjectUrl();
+
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = '🖼️ Carregando prévia da foto...';
+      }
+
+      try {
+        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && imgEl) {
+          currentReceiptObjectUrl = URL.createObjectURL(file);
+          imgEl.src = currentReceiptObjectUrl;
+          if (placeholderEl) placeholderEl.classList.add('hidden');
+          if (previewBoxEl) {
+            previewBoxEl.classList.remove('hidden');
+            previewBoxEl.style.display = '';
+          }
+        }
+      } catch (objErr) {
+        console.warn('Falha ao criar objectURL:', objErr);
+      }
+
+      const reader = new FileReader();
+      reader.onerror = function () {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '⚠️ Falha ao ler o arquivo da foto. Tente outra imagem ou preencha manualmente.';
+        }
+      };
+
+      reader.onload = function (e) {
+        const dataUrl = e && e.target ? String(e.target.result || '') : '';
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx === -1) {
+          if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.textContent = '⚠️ Prévia exibida, mas não foi possível converter a imagem para IA.';
+          }
+          return;
+        }
+
+        const headerPart = dataUrl.slice(0, commaIdx);
+        const mimeMatch = headerPart.match(/^data:([^;]+);base64$/i);
+        if (mimeMatch && mimeMatch[1]) {
+          currentReceiptMime = mimeMatch[1];
+        }
+        currentReceiptBase64 = dataUrl.slice(commaIdx + 1);
+
+        if (imgEl && !currentReceiptObjectUrl) {
+          imgEl.src = dataUrl;
+        }
+        if (placeholderEl) placeholderEl.classList.add('hidden');
+        if (previewBoxEl) {
+          previewBoxEl.classList.remove('hidden');
+          previewBoxEl.style.display = '';
+        }
+
+        const hasKey = Boolean(getGeminiApiKey());
+        refreshApiKeyUI();
+
+        if (!hasKey) {
+          if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.textContent = '🔑 Prévia pronta! Salve sua Chave da API Gemini para ler o recibo automaticamente.';
+          }
+          return;
+        }
+
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '✨ Foto carregada! Iniciando leitura automática com IA...';
+        }
+        analyzeReceiptWithAI();
+      };
+
+      try {
+        reader.readAsDataURL(file);
+      } catch (readErr) {
+        console.warn('Erro ao iniciar FileReader:', readErr);
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '⚠️ Não foi possível processar o arquivo selecionado.';
+        }
+      }
+    }
+
     function normalizeAndValidateReceiptDate(rawDate, rawDateText) {
       const fallback = getDefaultDateForActiveMonth();
       let candidate = String(rawDate || '').trim();
@@ -1214,7 +1340,14 @@
 
     // Analisa o recibo fotográfico usando a chave salva no localStorage e resposta JSON estruturada
     async function analyzeReceiptWithAI() {
+      const statusBox = document.getElementById('ocrStatusBox');
+      const btn = document.getElementById('analyzeReceiptBtn');
+
       if (!currentReceiptBase64) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '⚠️ Selecione ou tire uma foto primeiro.';
+        }
         showToast('Selecione ou tire uma foto primeiro.', 'error');
         return;
       }
@@ -1222,16 +1355,20 @@
       const apiKey = getGeminiApiKey();
       refreshApiKeyUI();
       if (!apiKey) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '🔑 Chave da API Gemini não configurada. Salve sua chave para ler recibos.';
+        }
         openApiKeyModal();
         showToast('Configure sua chave da API Gemini no localStorage para ler recibos.', 'error');
         return;
       }
 
-      const statusBox = document.getElementById('ocrStatusBox');
-      const btn = document.getElementById('analyzeReceiptBtn');
-      statusBox.classList.remove('hidden');
-      statusBox.textContent = '✨ Analisando recibo com IA (gemini-3.5-flash-lite)...';
-      btn.disabled = true;
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = '✨ Analisando recibo com IA (gemini-3.5-flash-lite)...';
+      }
+      if (btn) btn.disabled = true;
 
       const allowedCategoryIds = CATEGORY_ITEMS.map((c) => c.id);
       const prompt = `Analise esta foto de recibo/nota fiscal (pode estar em japonês ou português).
@@ -1319,16 +1456,21 @@ IDs possíveis para "categoryId": ${allowedCategoryIds.join(' | ')}.`;
           toggleOcrDescriptionField();
         }
 
-        if (validatedAmount !== null && validatedAmount > 0) {
-          statusBox.textContent = '✅ Dados extraídos e validados! Confira e clique em "Salvar no Mês".';
-        } else {
-          statusBox.textContent = '⚠️ Data verificada, mas informe o valor do recibo em ¥ manualmente antes de salvar.';
+        if (statusBox) {
+          if (validatedAmount !== null && validatedAmount > 0) {
+            statusBox.textContent = '✅ Dados extraídos e validados! Confira e clique em "Salvar no Mês".';
+          } else {
+            statusBox.textContent = '⚠️ Data verificada, mas informe o valor do recibo em ¥ manualmente antes de salvar.';
+          }
         }
       } catch (err) {
         console.warn('Leitura automática indisponível:', err);
-        statusBox.textContent = '⚠️ Não foi possível ler automaticamente. Verifique sua chave API ou preencha os campos manualmente.';
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = '⚠️ Não foi possível ler automaticamente. Verifique sua chave API ou preencha os campos manualmente.';
+        }
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
       }
     }
 
