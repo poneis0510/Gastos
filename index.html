@@ -83,33 +83,6 @@
     <!-- VISÃO 1: CONTROLE MENSAL (JANEIRO A DEZEMBRO)             -->
     <!-- ========================================================= -->
     <section id="monthView" class="space-y-5">
-      <!-- Barra de vinculação com pasta Documentos e backup JSON -->
-      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm">📁</span>
-            <h3 class="font-bold text-zinc-100 text-sm">Arquivo na Pasta Documentos & Backup JSON</h3>
-            <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
-          </div>
-          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Dados.json) ou exporte/importe backup JSON.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
-            📁 Vincular / Salvar em Documentos
-          </button>
-          <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">
-            📂 Abrir Arquivo
-          </button>
-          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">
-            ⬇️ Exportar JSON
-          </button>
-          <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">
-            ⬆️ Importar JSON
-          </button>
-          <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
-        </div>
-      </div>
-
       <!-- Banner do mês selecionado com botões rápidos de lançamento -->
       <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
@@ -160,25 +133,6 @@
         </div>
       </div>
 
-      <!-- Cartão dedicado às entradas / valores recebidos no mês -->
-      <div class="bg-zinc-950 rounded-2xl border border-emerald-500/30 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-base">💰</span>
-              <h3 class="font-bold text-white text-sm sm:text-base">Entradas / Valores Recebidos no Mês (収入)</h3>
-            </div>
-            <p class="text-xs text-zinc-400 mt-0.5 pl-6">Recebimentos registrados neste mês</p>
-          </div>
-          <button type="button" onclick="openIncomeModal()" class="text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/35 px-3 py-1.5 rounded-xl cursor-pointer shrink-0">
-            + Adicionar Entrada
-          </button>
-        </div>
-        <div id="monthIncomeItemsList" class="border-t border-zinc-900 pt-2.5 divide-y divide-zinc-900">
-          <!-- Preenchido dinamicamente via JavaScript -->
-        </div>
-      </div>
-
       <!-- Cards por categoria japonesa com rubricas do Kakutei Shinkoku -->
       <div class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
@@ -217,29 +171,6 @@
     <!-- VISÃO 2: FECHAMENTO ANUAL (KAKUTEI SHINKOKU)              -->
     <!-- ========================================================= -->
     <section id="annualView" class="hidden space-y-5">
-      <div class="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Resumo Consolidado para Declaração</span>
-          <h2 id="annualTitle" class="text-xl sm:text-2xl font-extrabold mt-1 text-white">Fechamento Anual 2026 (確定申告)</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Soma automática de todos os meses de Janeiro a Dezembro.</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer">
-            📁 Salvar em Documentos
-          </button>
-          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
-            ⬇️ Exportar JSON
-          </button>
-          <button type="button" onclick="triggerImportJSON()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
-            ⬆️ Importar JSON
-          </button>
-          <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer shadow">
-            📄 Salvar em PDF
-          </button>
-        </div>
-      </div>
-
       <!-- Cards anuais -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
@@ -303,6 +234,36 @@
               <!-- Preenchido dinamicamente via JavaScript -->
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Barra de vinculação com pasta Documentos, backup JSON e PDF ao final da página -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm">📁</span>
+            <h3 class="font-bold text-zinc-100 text-sm">Arquivo na Pasta Documentos & Backup JSON</h3>
+            <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
+          </div>
+          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Dados.json) ou exporte/importe backup JSON.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
+            📁 Vincular / Salvar em Documentos
+          </button>
+          <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">
+            📂 Abrir Arquivo
+          </button>
+          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">
+            ⬇️ Exportar JSON
+          </button>
+          <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">
+            ⬆️ Importar JSON
+          </button>
+          <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer shadow">
+            📄 Salvar em PDF
+          </button>
+          <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
         </div>
       </div>
     </section>
@@ -662,30 +623,6 @@
       document.getElementById('monthTaxTotal').textContent = formatJPY(summary.tax);
       document.getElementById('monthProfitTotal').textContent = formatJPY(summary.profit);
       document.getElementById('monthGrandTotal').textContent = `Saídas: ${formatJPY(summary.totalOut)}`;
-
-      // Renderiza a lista de entradas do mês com ações de editar e excluir
-      const incomeListEl = document.getElementById('monthIncomeItemsList');
-      const incomeTxs = summary.txs
-        .filter((t) => t.type === 'INCOME')
-        .sort((a, b) => b.date.localeCompare(a.date));
-
-      if (incomeTxs.length === 0) {
-        incomeListEl.innerHTML = `<p class="text-xs text-zinc-500 italic">Nenhuma entrada registrada em ${m.short}.</p>`;
-      } else {
-        incomeListEl.innerHTML = incomeTxs.map((t) => `
-          <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-xs text-zinc-500">${t.date}</span>
-              <span class="font-bold text-zinc-100">${escapeHtml(t.description)}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-emerald-400">+${formatJPY(t.amount)}</span>
-              <button type="button" onclick="editTransaction('${t.id}')" class="text-xs font-bold text-indigo-300 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 px-2.5 py-1 rounded-lg cursor-pointer">Editar</button>
-              <button type="button" onclick="deleteTransaction('${t.id}')" class="text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1 rounded-lg cursor-pointer">Excluir</button>
-            </div>
-          </div>
-        `).join('');
-      }
 
       // Renderiza os cards por categoria do mês
       const catCardsEl = document.getElementById('monthCategoryCards');
