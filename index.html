@@ -171,6 +171,13 @@
     <!-- VISÃO 2: FECHAMENTO ANUAL (KAKUTEI SHINKOKU)              -->
     <!-- ========================================================= -->
     <section id="annualView" class="hidden space-y-5">
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 id="annualTitle" class="text-xl sm:text-2xl font-extrabold text-white">Fechamento Anual 2026 (確定申告)</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Soma automática de todos os meses de Janeiro a Dezembro.</p>
+        </div>
+      </div>
+
       <!-- Cards anuais -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
@@ -723,7 +730,10 @@
     }
 
     function renderAnnualView() {
-      document.getElementById('annualTitle').textContent = `Fechamento Anual ${state.year} (確定申告)`;
+      const annualTitleEl = document.getElementById('annualTitle');
+      if (annualTitleEl) {
+        annualTitleEl.textContent = `Fechamento Anual ${state.year} (確定申告)`;
+      }
 
       let totalIncome = 0;
       let totalExpenses = 0;
