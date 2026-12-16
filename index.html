@@ -1817,23 +1817,184 @@ IDs possíveis para "categoryId": ${allowedCategoryIds.join(' | ')}.`;
         .replace(/"/g, '&quot;');
     }
 
-    // Configuração leve de PWA com ícone em canvas
+    // Configuração leve de PWA com o novo ícone (Calendário + Moeda + Arcos Neon)
     (function setupPWA() {
       try {
-        const iconCanvas = document.createElement('canvas');
-        iconCanvas.width = 192;
-        iconCanvas.height = 192;
-        const ctx = iconCanvas.getContext('2d');
-        ctx.fillStyle = '#10b981';
-        ctx.beginPath();
-        ctx.roundRect(0, 0, 192, 192, 40);
-        ctx.fill();
-        ctx.fillStyle = '#020617';
-        ctx.font = 'bold 84px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('確定', 96, 102);
-        const iconPng = iconCanvas.toDataURL('image/png');
+        function createAppIconPng(size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const s = size / 120;
+          ctx.scale(s, s);
+
+          // Fundo squircle escuro em gradiente
+          const bgGrad = ctx.createLinearGradient(0, 0, 120, 120);
+          bgGrad.addColorStop(0, '#1e293b');
+          bgGrad.addColorStop(0.55, '#182032');
+          bgGrad.addColorStop(1, '#2a1b3d');
+          ctx.fillStyle = bgGrad;
+          ctx.beginPath();
+          ctx.roundRect(2, 2, 116, 116, 28);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Corpo do calendário translúcido
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(22, 28, 76, 66, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          // Faixa superior do calendário
+          ctx.fillStyle = 'rgba(255,255,255,0.10)';
+          ctx.beginPath();
+          ctx.roundRect(22, 28, 76, 15, [10, 10, 0, 0]);
+          ctx.fill();
+
+          // Grade discreta do calendário
+          ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+          ctx.lineWidth = 1;
+          [56, 72].forEach((y) => {
+            ctx.beginPath();
+            ctx.moveTo(22, y);
+            ctx.lineTo(98, y);
+            ctx.stroke();
+          });
+          [41, 60, 79].forEach((x) => {
+            ctx.beginPath();
+            ctx.moveTo(x, 43);
+            ctx.lineTo(x, 94);
+            ctx.stroke();
+          });
+
+          // Argolas superiores do calendário
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(36, 20, 6, 14, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(78, 20, 6, 14, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Anéis orbitais
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(60, 62, 43, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(60, 62, 36, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Arco luminoso ciano / esmeralda / violeta
+          const arcGrad = ctx.createLinearGradient(24, 26, 96, 98);
+          arcGrad.addColorStop(0, '#38bdf8');
+          arcGrad.addColorStop(0.5, '#34d399');
+          arcGrad.addColorStop(1, '#818cf8');
+          ctx.save();
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 6;
+          ctx.strokeStyle = arcGrad;
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(60, 62, 36, -Math.PI / 2, (2 * Math.PI) / 3);
+          ctx.stroke();
+
+          // Arco fino externo
+          ctx.strokeStyle = 'rgba(56,189,248,0.8)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(60, 62, 43, -Math.PI / 2, 0.4);
+          ctx.stroke();
+
+          // Ponto luminoso no arco
+          ctx.fillStyle = '#e0f2fe';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(87.5, 39, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Disco central da moeda
+          ctx.fillStyle = 'rgba(148,163,184,0.24)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(60, 62, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(15,23,42,0.40)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(60, 62, 21, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cifrão estilizado no centro
+          ctx.save();
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 5;
+          ctx.strokeStyle = '#a5f3fc';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(60, 47);
+          ctx.lineTo(60, 51);
+          ctx.moveTo(60, 73);
+          ctx.lineTo(60, 77);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(66.5, 54.5);
+          ctx.bezierCurveTo(66.5, 51.5, 63.5, 50.5, 60, 50.5);
+          ctx.bezierCurveTo(56, 50.5, 53.5, 52.5, 53.5, 55.5);
+          ctx.bezierCurveTo(53.5, 58.8, 56.5, 60, 60, 61.2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(60, 62.8);
+          ctx.bezierCurveTo(63.5, 64, 66.5, 65.2, 66.5, 68.5);
+          ctx.bezierCurveTo(66.5, 71.5, 64, 73.5, 60, 73.5);
+          ctx.bezierCurveTo(56.5, 73.5, 53.5, 72.5, 53.5, 69.5);
+          ctx.stroke();
+          ctx.restore();
+
+          return canvas.toDataURL('image/png');
+        }
+
+        const iconPng192 = createAppIconPng(192);
+        const iconPng512 = createAppIconPng(512);
+
+        // Atualiza favicon e ícone de tela inicial (iOS / Android / Desktop)
+        const faviconLink = document.createElement('link');
+        faviconLink.rel = 'icon';
+        faviconLink.type = 'image/png';
+        faviconLink.href = iconPng192;
+        document.head.appendChild(faviconLink);
+
+        const appleTouchLink = document.createElement('link');
+        appleTouchLink.rel = 'apple-touch-icon';
+        appleTouchLink.href = iconPng192;
+        document.head.appendChild(appleTouchLink);
 
         const manifest = {
           name: 'KojinFlow JP',
@@ -1846,8 +2007,14 @@ IDs possíveis para "categoryId": ${allowedCategoryIds.join(' | ')}.`;
           theme_color: '#000000',
           icons: [
             {
-              src: iconPng,
+              src: iconPng192,
               sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: iconPng512,
+              sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable'
             }
