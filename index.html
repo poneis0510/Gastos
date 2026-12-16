@@ -270,12 +270,72 @@
           <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer shadow">
             📄 Salvar em PDF
           </button>
+          <button type="button" onclick="openApiKeyModal()" class="bg-zinc-900 hover:bg-zinc-800 text-cyan-300 font-bold text-xs px-3 py-2 rounded-xl border border-cyan-500/35 transition cursor-pointer">
+            🔑 Chave API IA
+          </button>
           <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Área discreta de configuração da chave API do Gemini no localStorage -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm">🔑</span>
+            <h3 class="font-bold text-zinc-100 text-sm">Chave da API Gemini (Leitura de Recibos por IA)</h3>
+            <span id="apiKeyStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">Não configurada</span>
+          </div>
+          <p class="text-xs text-zinc-400 mt-0.5 pl-6">Salva apenas neste navegador em <code class="text-zinc-300">localStorage</code> (<code class="text-zinc-300">kojinflow_gemini_api_key</code>), nunca enviada para o repositório.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="password" id="inlineGeminiApiKeyInput" oninput="syncApiKeyInputs('inline')" placeholder="Cole sua Gemini API Key..." autocomplete="off" class="bg-black border border-zinc-800 text-zinc-100 text-xs rounded-xl px-3 py-2 w-56 sm:w-64 focus:outline-none focus:border-emerald-500" />
+          <button type="button" onclick="saveGeminiApiKeyFrom('inline')" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
+            Salvar Chave
+          </button>
+          <button type="button" onclick="removeGeminiApiKey()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
+            Remover
+          </button>
         </div>
       </div>
     </section>
 
   </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 0: CONFIGURAR / REMOVER CHAVE API GEMINI            -->
+  <!-- ========================================================= -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-zinc-950 rounded-2xl max-w-md w-full shadow-2xl border border-zinc-800 overflow-hidden">
+      <div class="px-5 py-4 bg-black text-white border-b border-zinc-900 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-cyan-400 text-lg">🔑</span>
+          <h3 class="font-bold text-base">Chave da API Gemini</h3>
+        </div>
+        <button type="button" onclick="closeApiKeyModal()" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          A leitura automática de recibos usa a API do Gemini diretamente do seu navegador. Sua chave é guardada localmente em <code class="text-zinc-200">localStorage</code> (<code class="text-zinc-200">kojinflow_gemini_api_key</code>).
+        </p>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Gemini API Key</label>
+          <input type="password" id="modalGeminiApiKeyInput" oninput="syncApiKeyInputs('modal')" placeholder="AIza..." autocomplete="off" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-900">
+          <button type="button" onclick="removeGeminiApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 cursor-pointer">
+            Remover Chave
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer">Cancelar</button>
+            <button type="button" onclick="saveGeminiApiKeyFrom('modal')" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black shadow cursor-pointer">Salvar Chave</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================= -->
   <!-- MODAL 1: NOVO LANÇAMENTO / EDIÇÃO MANUAL                  -->
@@ -366,8 +426,17 @@
             <div class="flex justify-center gap-2">
               <button type="button" onclick="document.getElementById('receiptFileInput').click()" class="text-xs font-bold text-zinc-200 bg-zinc-900 border border-zinc-700 px-3 py-1.5 rounded-lg hover:bg-zinc-800 cursor-pointer">Trocar Foto</button>
               <button type="button" id="analyzeReceiptBtn" onclick="analyzeReceiptWithAI()" class="text-xs font-extrabold text-black bg-emerald-400 hover:bg-emerald-300 px-3.5 py-1.5 rounded-lg shadow cursor-pointer">✨ Ler Recibo com IA</button>
+              <button type="button" onclick="openApiKeyModal()" class="text-xs font-bold text-cyan-300 bg-zinc-900 border border-cyan-500/35 px-3 py-1.5 rounded-lg hover:bg-zinc-800 cursor-pointer">🔑 Chave API</button>
             </div>
           </div>
+        </div>
+
+        <!-- Aviso discreto quando a chave API ainda não foi salva no localStorage -->
+        <div id="receiptApiKeyMissingBox" class="hidden text-xs bg-amber-950/50 border border-amber-500/40 text-amber-200 rounded-xl px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span>Chave da API Gemini não configurada neste navegador.</span>
+          <button type="button" onclick="openApiKeyModal()" class="bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">
+            Configurar Chave
+          </button>
         </div>
 
         <div id="ocrStatusBox" class="hidden text-xs font-semibold text-indigo-300 bg-indigo-950/70 border border-indigo-500/40 rounded-xl px-3.5 py-2.5"></div>
@@ -443,6 +512,7 @@
     ];
 
     const STORAGE_KEY = 'kojinflow_jp_v2';
+    const GEMINI_API_KEY_STORAGE = 'kojinflow_gemini_api_key';
 
     // Estado central da aplicação
     let state = {
@@ -975,38 +1045,185 @@
         document.getElementById('ocrCategory').value = categoryId;
       }
       toggleOcrDescriptionField();
+      refreshApiKeyUI();
       document.getElementById('photoModal').classList.remove('hidden');
     }
 
-    function openPhotoModalForCategory(categoryId) {
-      openPhotoModal(categoryId);
+    function getGeminiApiKey() {
+      try {
+        return String(localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+      } catch (e) {
+        return '';
+      }
     }
 
-    function closePhotoModal() {
-      document.getElementById('photoModal').classList.add('hidden');
+    function syncApiKeyInputs(source) {
+      const inlineEl = document.getElementById('inlineGeminiApiKeyInput');
+      const modalEl = document.getElementById('modalGeminiApiKeyInput');
+      if (source === 'inline' && inlineEl && modalEl) {
+        modalEl.value = inlineEl.value;
+      } else if (source === 'modal' && inlineEl && modalEl) {
+        inlineEl.value = modalEl.value;
+      }
     }
 
-    function handleReceiptFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      currentReceiptMime = file.type || 'image/jpeg';
+    function refreshApiKeyUI() {
+      const key = getGeminiApiKey();
+      const badge = document.getElementById('apiKeyStatusBadge');
+      const inlineEl = document.getElementById('inlineGeminiApiKeyInput');
+      const modalEl = document.getElementById('modalGeminiApiKeyInput');
+      const missingBox = document.getElementById('receiptApiKeyMissingBox');
 
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const dataUrl = e.target.result;
-        document.getElementById('receiptPreviewImg').src = dataUrl;
-        currentReceiptBase64 = dataUrl.split(',')[1];
-        document.getElementById('photoPlaceholder').classList.add('hidden');
-        document.getElementById('photoPreviewBox').classList.remove('hidden');
-        analyzeReceiptWithAI();
-      };
-      reader.readAsDataURL(file);
+      if (inlineEl && document.activeElement !== inlineEl) {
+        inlineEl.value = key;
+      }
+      if (modalEl && document.activeElement !== modalEl) {
+        modalEl.value = key;
+      }
+
+      if (badge) {
+        if (key) {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+          badge.textContent = 'Configurada no navegador';
+        } else {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35';
+          badge.textContent = 'Não configurada';
+        }
+      }
+
+      if (missingBox) {
+        if (key) missingBox.classList.add('hidden');
+        else missingBox.classList.remove('hidden');
+      }
     }
 
-    // Analisa o recibo fotográfico usando o modelo gemini-3.5-flash-lite com repetição em caso de instabilidade
+    function openApiKeyModal() {
+      refreshApiKeyUI();
+      const modal = document.getElementById('apiKeyModal');
+      const input = document.getElementById('modalGeminiApiKeyInput');
+      if (modal) modal.classList.remove('hidden');
+      if (input) {
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+
+    function closeApiKeyModal() {
+      const modal = document.getElementById('apiKeyModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveGeminiApiKeyFrom(source) {
+      const sourceInput = source === 'modal'
+        ? document.getElementById('modalGeminiApiKeyInput')
+        : document.getElementById('inlineGeminiApiKeyInput');
+      const trimmed = String(sourceInput ? sourceInput.value : '').trim();
+
+      if (!trimmed) {
+        showToast('Informe uma chave válida da API Gemini.', 'error');
+        if (sourceInput) sourceInput.focus();
+        return;
+      }
+
+      try {
+        localStorage.setItem(GEMINI_API_KEY_STORAGE, trimmed);
+        refreshApiKeyUI();
+        closeApiKeyModal();
+        showToast('Chave da API Gemini salva no localStorage!');
+      } catch (e) {
+        showToast('Não foi possível salvar a chave no navegador.', 'error');
+      }
+    }
+
+    function removeGeminiApiKey() {
+      try {
+        localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+        const inlineEl = document.getElementById('inlineGeminiApiKeyInput');
+        const modalEl = document.getElementById('modalGeminiApiKeyInput');
+        if (inlineEl) inlineEl.value = '';
+        if (modalEl) modalEl.value = '';
+        refreshApiKeyUI();
+        showToast('Chave da API Gemini removida do navegador.');
+      } catch (e) {
+        showToast('Erro ao remover a chave.', 'error');
+      }
+    }
+
+    function normalizeAndValidateReceiptDate(rawDate, rawDateText) {
+      const fallback = getDefaultDateForActiveMonth();
+      let candidate = String(rawDate || '').trim();
+      const rawText = String(rawDateText || '');
+
+      if (/^2013-\d{2}-\d{2}$/.test(candidate) && !rawText.includes('平成')) {
+        candidate = candidate.replace(/^2013-/, '2025-');
+      } else if (/^2014-\d{2}-\d{2}$/.test(candidate) && !rawText.includes('平成')) {
+        candidate = candidate.replace(/^2014-/, '2026-');
+      } else if (/^2015-\d{2}-\d{2}$/.test(candidate) && !rawText.includes('平成')) {
+        candidate = candidate.replace(/^2015-/, '2027-');
+      }
+
+      const match = candidate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return fallback;
+
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      const day = parseInt(match[3], 10);
+      if (year < 2000 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31) {
+        return fallback;
+      }
+
+      const checkDate = new Date(Date.UTC(year, month - 1, day));
+      if (
+        checkDate.getUTCFullYear() !== year ||
+        checkDate.getUTCMonth() !== month - 1 ||
+        checkDate.getUTCDate() !== day
+      ) {
+        return fallback;
+      }
+
+      return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function parseReceiptAmount(rawAmount) {
+      if (typeof rawAmount === 'number') {
+        return Number.isFinite(rawAmount) && rawAmount >= 0 ? Math.round(rawAmount) : null;
+      }
+      const cleaned = String(rawAmount || '').replace(/[^\d.-]/g, '');
+      if (!cleaned) return null;
+      const num = Number(cleaned);
+      return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
+    }
+
+    function extractJsonObject(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) throw new Error('Resposta vazia da IA');
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        const blockMatch = text.match(/\{[\s\S]*\}/);
+        if (blockMatch && blockMatch[0]) {
+          return JSON.parse(blockMatch[0]);
+        }
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start !== -1 && end !== -1 && end > start) {
+          return JSON.parse(text.slice(start, end + 1));
+        }
+        throw new Error('JSON inválido retornado pela IA');
+      }
+    }
+
+    // Analisa o recibo fotográfico usando a chave salva no localStorage e resposta JSON estruturada
     async function analyzeReceiptWithAI() {
       if (!currentReceiptBase64) {
         showToast('Selecione ou tire uma foto primeiro.', 'error');
+        return;
+      }
+
+      const apiKey = getGeminiApiKey();
+      refreshApiKeyUI();
+      if (!apiKey) {
+        openApiKeyModal();
+        showToast('Configure sua chave da API Gemini no localStorage para ler recibos.', 'error');
         return;
       }
 
@@ -1016,9 +1233,9 @@
       statusBox.textContent = '✨ Analisando recibo com IA (gemini-3.5-flash-lite)...';
       btn.disabled = true;
 
-      const apiKey = "AQ.Ab8RN6INvpxs71HMQZft8-r_ZsK-qjI4GsyK07yW5aMwSc-mdg";
+      const allowedCategoryIds = CATEGORY_ITEMS.map((c) => c.id);
       const prompt = `Analise esta foto de recibo/nota fiscal (pode estar em japonês ou português).
-Retorne APENAS um JSON válido sem markdown com as chaves:
+Retorne APENAS um JSON válido com as chaves:
 {"date":"YYYY-MM-DD","rawDateText":"texto_exato_da_data_no_recibo","amount":numero_inteiro_em_iene,"description":"nome_loja_ou_resumo","categoryId":"um_dos_ids_abaixo"}
 
 ATENÇÃO CRÍTICA SOBRE A DATA ("date"):
@@ -1030,7 +1247,7 @@ ATENÇÃO CRÍTICA SOBRE A DATA ("date"):
 - Formate "date" obrigatoriamente como "YYYY-MM-DD" (ex: "2026-11-01").
 - Se não encontrar nenhuma data no recibo, use "${getDefaultDateForActiveMonth()}".
 
-IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}.`;
+IDs possíveis para "categoryId": ${allowedCategoryIds.join(' | ')}.`;
 
       const payload = {
         contents: [{
@@ -1038,7 +1255,24 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
             { text: prompt },
             { inline_data: { mime_type: currentReceiptMime, data: currentReceiptBase64 } }
           ]
-        }]
+        }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              date: { type: 'STRING' },
+              rawDateText: { type: 'STRING' },
+              amount: { type: 'NUMBER' },
+              description: { type: 'STRING' },
+              categoryId: {
+                type: 'STRING',
+                enum: allowedCategoryIds
+              }
+            },
+            required: ['date', 'rawDateText', 'amount', 'description', 'categoryId']
+          }
+        }
       };
 
       const maxRetries = 3;
@@ -1047,7 +1281,7 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
       try {
         let json = null;
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -1068,23 +1302,16 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
         }
 
         const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleanJson = rawText.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleanJson);
+        const parsed = extractJsonObject(rawText);
 
-        // Blindagem extra em código: se o recibo tinha "26年" (sem 平成) e a IA ainda retornou 2014, corrige para 2026
-        let finalDate = parsed.date || '';
-        const rawDateStr = String(parsed.rawDateText || '');
-        if (/^2014-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
-          finalDate = finalDate.replace(/^2014-/, '2026-');
-        } else if (/^2013-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
-          finalDate = finalDate.replace(/^2013-/, '2025-');
-        } else if (/^2015-\d{2}-\d{2}$/.test(finalDate) && !rawDateStr.includes('平成')) {
-          finalDate = finalDate.replace(/^2015-/, '2027-');
+        const validatedDate = normalizeAndValidateReceiptDate(parsed.date, parsed.rawDateText);
+        const validatedAmount = parseReceiptAmount(parsed.amount);
+
+        document.getElementById('ocrDate').value = validatedDate;
+        document.getElementById('ocrAmount').value = validatedAmount !== null && validatedAmount > 0 ? String(validatedAmount) : '';
+        if (parsed.description) {
+          document.getElementById('ocrDescription').value = String(parsed.description).trim();
         }
-
-        if (finalDate) document.getElementById('ocrDate').value = finalDate;
-        if (parsed.amount) document.getElementById('ocrAmount').value = parseInt(parsed.amount, 10) || '';
-        if (parsed.description) document.getElementById('ocrDescription').value = parsed.description;
         if (parsed.categoryId) {
           const sel = document.getElementById('ocrCategory');
           const match = Array.from(sel.options).find((o) => o.value === parsed.categoryId);
@@ -1092,24 +1319,28 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
           toggleOcrDescriptionField();
         }
 
-        statusBox.textContent = '✅ Dados extraídos do recibo! Confira e clique em "Salvar no Mês".';
+        if (validatedAmount !== null && validatedAmount > 0) {
+          statusBox.textContent = '✅ Dados extraídos e validados! Confira e clique em "Salvar no Mês".';
+        } else {
+          statusBox.textContent = '⚠️ Data verificada, mas informe o valor do recibo em ¥ manualmente antes de salvar.';
+        }
       } catch (err) {
         console.warn('Leitura automática indisponível:', err);
-        statusBox.textContent = '⚠️ Não foi possível ler automaticamente. Preencha os campos manualmente abaixo.';
+        statusBox.textContent = '⚠️ Não foi possível ler automaticamente. Verifique sua chave API ou preencha os campos manualmente.';
       } finally {
         btn.disabled = false;
       }
     }
 
     function saveReceiptTransaction() {
-      const date = document.getElementById('ocrDate').value || getDefaultDateForActiveMonth();
-      const amount = Number(document.getElementById('ocrAmount').value);
+      const date = normalizeAndValidateReceiptDate(document.getElementById('ocrDate').value, '');
+      const amount = parseReceiptAmount(document.getElementById('ocrAmount').value);
       const categoryId = document.getElementById('ocrCategory').value;
       const catObj = CATEGORY_ITEMS.find((c) => c.id === categoryId) || CATEGORY_ITEMS[0];
       const rawDesc = document.getElementById('ocrDescription').value.trim();
       const description = ((categoryId === 'others' || categoryId === 'car') && rawDesc) ? rawDesc : catObj.shortLabel;
 
-      if (!amount || amount <= 0) {
+      if (amount === null || amount <= 0) {
         showToast('Informe o valor do recibo em ¥.', 'error');
         return;
       }
@@ -1130,7 +1361,7 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
       closePhotoModal();
 
       const txMonth = parseInt(date.split('-')[1], 10) - 1;
-      if (txYear === state.year) {
+      if (txYear === state.year && txMonth >= 0 && txMonth <= 11) {
         state.activeTab = txMonth;
       }
       renderAll();
@@ -1765,6 +1996,7 @@ IDs possíveis para "categoryId": ${CATEGORY_ITEMS.map((c) => c.id).join(' | ')}
       populateYears();
       initStore();
       populateSelects();
+      refreshApiKeyUI();
       renderAll();
       initLinkedDocumentFile();
     });
