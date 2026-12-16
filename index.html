@@ -252,7 +252,7 @@
             <h3 class="font-bold text-zinc-100 text-sm">Arquivo na Pasta Documentos & Backup JSON</h3>
             <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
           </div>
-          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Dados.json) ou exporte/importe backup JSON.</p>
+          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6 hidden"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
@@ -2099,17 +2099,30 @@ IDs possíveis para "categoryId": ${allowedCategoryIds.join(' | ')}.`;
         const name = docFileName || docFileHandle.name || 'KojinFlow_Dados.json';
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
         badge.textContent = `Arquivo vinculado: ${name}`;
+        hint.classList.remove('hidden');
         hint.textContent = customNote
           ? `${customNote} • Alterações também ficam em cache local e sincronizam ao salvar.`
-          : `Sincronização configurada com "${name}" na pasta escolhida. Use Exportar/Importar JSON para cópias extras.`;
+          : `Sincronização configurada com "${name}" na pasta escolhida.`;
       } else if (supportsFileSystemAccess()) {
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800';
         badge.textContent = 'Cache local ativo';
-        hint.textContent = customNote || 'Clique em "Vincular / Salvar em Documentos" para salvar diretamente na pasta Documentos ou use Exportar/Importar JSON.';
+        if (customNote) {
+          hint.classList.remove('hidden');
+          hint.textContent = customNote;
+        } else {
+          hint.textContent = '';
+          hint.classList.add('hidden');
+        }
       } else {
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35';
         badge.textContent = 'Use Exportar / Importar JSON';
-        hint.textContent = customNote || 'Este navegador não suporta gravação direta em pasta. Use "Exportar JSON" para salvar e "Importar JSON" para carregar.';
+        if (customNote) {
+          hint.classList.remove('hidden');
+          hint.textContent = customNote;
+        } else {
+          hint.textContent = '';
+          hint.classList.add('hidden');
+        }
       }
     }
 
